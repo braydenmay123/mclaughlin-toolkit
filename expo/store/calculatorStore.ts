@@ -8,10 +8,14 @@ import {
   calculateAnnualMortgagePayment,
   calculateTotalCostOfOwnership,
   calculateAffordability,
-  calculateTaxSavings,
   calculateRetirementImpact,
   calculateMortgagePreQualification,
+  calculateMinimumDownPayment,
+  calculateCmhcPremiumRate,
+  calculateStressTestRate,
+  remainingMortgageBalance,
 } from "@/utils/calculations";
+import { computeIncomeTax } from "@/store/taxStore";
 
 interface CalculatorState {
   // Input values
@@ -40,6 +44,13 @@ interface CalculatorState {
   biWeeklyTotalCostOfOwnership: number;
   biWeeklyAffordabilityGap: number;
   annualTaxSavings: number;
+  minimumDownPayment: number;
+  cmhcPremiumRate: number;
+  cmhcPremium: number;
+  stressTestRate: number;
+  equity5Years: number;
+  equity10Years: number;
+  monthlySavingsCapacity: number;
   retirementImpact: number;
   mortgagePreQualification: number;
   timeToReachDownPayment: number;
@@ -89,6 +100,13 @@ const initialState = {
   biWeeklyTotalCostOfOwnership: 0,
   biWeeklyAffordabilityGap: 0,
   annualTaxSavings: 0,
+  minimumDownPayment: 0,
+  cmhcPremiumRate: 0,
+  cmhcPremium: 0,
+  stressTestRate: 0,
+  equity5Years: 0,
+  equity10Years: 0,
+  monthlySavingsCapacity: 0,
   retirementImpact: 0,
   mortgagePreQualification: 0,
   timeToReachDownPayment: 0,
@@ -124,65 +142,79 @@ export const useCalculatorStore = create<CalculatorState>()(
           monthlyInsurance,
           annualIncome,
           currentSavings,
+          monthlyExpenses,
+          monthlyDebtPayments,
         } = get();
-        
-        // Calculate down payment
-        const downPaymentAmount = calculateDownPayment(homePrice, downPaymentPercent);
-        
-        // Calculate bi-weekly savings needed
+        const n = (v: number) => (Number.isFinite(v) ? v : 0);
+        const price = Math.max(0, n(homePrice));
+        const amortization = Math.max(0, n(mortgageTermYears));
+        const rate = Math.max(0, n(interestRate));
+        const income = Math.max(0, n(annualIncome));
+        const biWeeklyInsurance = (n(monthlyInsurance) * 12) / 26;
+
+        // Down payment and Canadian minimum
+        const downPaymentAmount = calculateDownPayment(price, Math.min(100, Math.max(0, n(downPaymentPercent))));
+        const minimumDownPayment = calculateMinimumDownPayment(price);
+
         const biWeeklySavings3Years = calculateBiWeeklySavings(downPaymentAmount, 3);
         const biWeeklySavings5Years = calculateBiWeeklySavings(downPaymentAmount, 5);
-        
-        // Calculate mortgage amount
-        const mortgageAmount = homePrice - downPaymentAmount;
-        
-        // Calculate mortgage payments
-        const biWeeklyMortgagePayment = calculateMortgagePayment(
-          mortgageAmount,
-          interestRate,
-          mortgageTermYears,
-          "biweekly"
-        );
-        
+
+        // Mortgage including CMHC default insurance when less than 20% down
+        const baseMortgage = Math.max(0, price - downPaymentAmount);
+        const cmhcPremiumRate = calculateCmhcPremiumRate(price, baseMortgage, amortization);
+        const cmhcPremium = baseMortgage * (cmhcPremiumRate / 100);
+        const mortgageAmount = baseMortgage + cmhcPremium;
+
+        const biWeeklyMortgagePayment = calculateMortgagePayment(mortgageAmount, rate, amortization, "biweekly");
         const annualMortgagePayment = calculateAnnualMortgagePayment(biWeeklyMortgagePayment);
-        
-        // Calculate total cost of ownership
+
+        // Mortgage + utilities & taxes (insurance added separately on screen)
         const biWeeklyTotalCostOfOwnership = calculateTotalCostOfOwnership(
           biWeeklyMortgagePayment,
-          biWeeklyUtilitiesAndTaxes
+          n(biWeeklyUtilitiesAndTaxes)
         );
-        
-        // Calculate affordability gap
         const biWeeklyAffordabilityGap = calculateAffordability(
-          currentBiWeeklyRent,
-          biWeeklyTotalCostOfOwnership
+          n(currentBiWeeklyRent),
+          biWeeklyTotalCostOfOwnership + biWeeklyInsurance
         );
-        
-        // Calculate tax savings (if income is provided)
-        const annualTaxSavings = annualIncome > 0 
-          ? calculateTaxSavings(annualMortgagePayment, annualIncome) 
-          : 0;
-        
-        // Calculate retirement impact
-        const retirementImpact = calculateRetirementImpact(
-          biWeeklySavings3Years,
-          downPaymentAmount
+
+        // Federal First-Time Home Buyers' Tax Credit ($10,000 x 15%)
+        const annualTaxSavings = 1500;
+
+        const retirementImpact = calculateRetirementImpact(biWeeklySavings3Years, downPaymentAmount);
+
+        // Qualification: GDS 39% / TDS 44% at the stress-test rate
+        const stressTestRate = calculateStressTestRate(rate);
+        const monthlyHousingCosts = (n(biWeeklyUtilitiesAndTaxes) * 26) / 12;
+        const mortgagePreQualification = calculateMortgagePreQualification(
+          income,
+          rate,
+          amortization || 25,
+          monthlyHousingCosts,
+          Math.max(0, n(monthlyDebtPayments))
         );
-        
-        // Calculate mortgage pre-qualification
-        const mortgagePreQualification = annualIncome > 0
-          ? calculateMortgagePreQualification(annualIncome)
-          : 0;
-        
-        // Calculate time to reach down payment with current savings
-        const remainingDownPayment = Math.max(0, downPaymentAmount - currentSavings);
-        const timeToReachDownPayment = remainingDownPayment > 0
-          ? (remainingDownPayment / (biWeeklySavings3Years * 26)) * 12 // in months
-          : 0;
-        
-        // Calculate practice payment amount (mortgage + utilities + insurance - current rent)
-        const practicePaymentAmount = biWeeklyTotalCostOfOwnership + (monthlyInsurance / 2) - currentBiWeeklyRent;
-        
+
+        // Time to save: what's left after estimated tax (Ontario), expenses, debts and rent
+        const afterTaxMonthly = income > 0 ? (income - computeIncomeTax(income, "ON").total) / 12 : 0;
+        const monthlySavingsCapacity =
+          afterTaxMonthly -
+          Math.max(0, n(monthlyExpenses)) -
+          Math.max(0, n(monthlyDebtPayments)) -
+          (Math.max(0, n(currentBiWeeklyRent)) * 26) / 12;
+        const remainingDownPayment = Math.max(0, downPaymentAmount - Math.max(0, n(currentSavings)));
+        const timeToReachDownPayment =
+          remainingDownPayment <= 0
+            ? 0
+            : monthlySavingsCapacity > 0
+              ? remainingDownPayment / monthlySavingsCapacity
+              : -1; // -1 = not reachable on the current budget
+
+        // Equity = home value (no appreciation assumed) minus remaining balance
+        const equity5Years = Math.max(0, price - remainingMortgageBalance(mortgageAmount, rate, amortization, 5));
+        const equity10Years = Math.max(0, price - remainingMortgageBalance(mortgageAmount, rate, amortization, 10));
+
+        const practicePaymentAmount = biWeeklyTotalCostOfOwnership + biWeeklyInsurance - n(currentBiWeeklyRent);
+
         set({
           downPaymentAmount,
           biWeeklySavings3Years,
@@ -193,6 +225,13 @@ export const useCalculatorStore = create<CalculatorState>()(
           biWeeklyTotalCostOfOwnership,
           biWeeklyAffordabilityGap,
           annualTaxSavings,
+          minimumDownPayment,
+          cmhcPremiumRate,
+          cmhcPremium,
+          stressTestRate,
+          equity5Years,
+          equity10Years,
+          monthlySavingsCapacity,
           retirementImpact,
           mortgagePreQualification,
           timeToReachDownPayment,

@@ -33,12 +33,9 @@ function SSRAppGroup() {
         <Stack.Screen name="advisor" options={{ headerShown: false }} />
         <Stack.Screen name="rrsp-tax-savings" options={{ headerShown: false }} />
         <Stack.Screen name="withdrawal-strategy" options={{ headerShown: false }} />
-        <Stack.Screen name="large-purchase" options={{ headerShown: false }} />
-        <Stack.Screen name="tax-calculator" options={{ headerShown: false }} />
         <Stack.Screen name="fhsa-calculator" options={{ headerShown: false }} />
         <Stack.Screen name="asset-mapping" options={{ headerShown: false }} />
-        <Stack.Screen name="asset-map" options={{ headerShown: false }} />
-        <Stack.Screen name="mapping" options={{ headerShown: false }} />
+        <Stack.Screen name="contact" options={{ headerShown: false }} />
         <Stack.Screen name="privacy-policy" options={{ headerShown: false }} />
         <Stack.Screen name="terms-of-service" options={{ headerShown: false }} />
         <Stack.Screen name="document-portal" options={{ headerShown: false }} />
@@ -116,12 +113,9 @@ function RootLayoutNav() {
         <Stack.Screen name="advisor" options={{ headerShown: false }} />
         <Stack.Screen name="rrsp-tax-savings" options={{ headerShown: false }} />
         <Stack.Screen name="withdrawal-strategy" options={{ headerShown: false }} />
-        <Stack.Screen name="large-purchase" options={{ headerShown: false }} />
-        <Stack.Screen name="tax-calculator" options={{ headerShown: false }} />
         <Stack.Screen name="fhsa-calculator" options={{ headerShown: false }} />
         <Stack.Screen name="asset-mapping" options={{ headerShown: false }} />
-        <Stack.Screen name="asset-map" options={{ headerShown: false }} />
-        <Stack.Screen name="mapping" options={{ headerShown: false }} />
+        <Stack.Screen name="contact" options={{ headerShown: false }} />
         <Stack.Screen name="privacy-policy" options={{ headerShown: false }} />
         <Stack.Screen name="terms-of-service" options={{ headerShown: false }} />
         <Stack.Screen name="document-portal" options={{ headerShown: false }} />

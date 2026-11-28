@@ -38,7 +38,7 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="edu-tab"
+        name="education"
         options={{
           title: "Home Buying Guide",
           tabBarLabel: "Education",
@@ -52,6 +52,10 @@ export default function TabLayout() {
           tabBarLabel: "Contact Joe",
           tabBarIcon: ({ color, size }) => <HelpCircle size={size} color={color} />,
         }}
+      />
+      <Tabs.Screen
+        name="budget-simulator"
+        options={{ href: null, title: "Budget Simulator" }}
       />
     </Tabs>
   );

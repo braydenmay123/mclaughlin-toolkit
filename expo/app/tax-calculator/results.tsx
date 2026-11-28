@@ -44,7 +44,7 @@ export default function TaxResultsScreen() {
           <Text style={styles.noResultsText}>No calculation results available</Text>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           >
             <ArrowLeft size={20} color="#04233a" />
             <Text style={styles.backButtonText}>Go Back</Text>

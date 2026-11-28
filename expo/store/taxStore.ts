@@ -315,7 +315,8 @@ export const useTaxStore = create<TaxStore>((set, get) => ({
       }
     }
     
-    const marginalRate = getMarginalRate(adjustedIncome, FEDERAL_BRACKETS, provincialData.brackets);
+    // Includes the Ontario surtax and credit clawbacks, not just the bracket rates
+    const marginalRate = computeIncomeTax(adjustedIncome, selectedProvince).marginalRate;
     const averageRate = totalTax / adjustedIncome;
     
     const calculation: TaxCalculation = {

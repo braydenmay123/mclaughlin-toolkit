@@ -585,7 +585,7 @@ export default function EducationHomeScreen() {
           </Text>
           <TouchableOpacity
             style={styles.ctaButton}
-            onPress={() => router.push("/(app)/(tabs)/advisor" as Href)}
+            onPress={() => router.push("/contact" as Href)}
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityLabel="Talk with Joe"

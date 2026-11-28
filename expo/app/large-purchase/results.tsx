@@ -5,7 +5,8 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Alert
+  Alert,
+  Share
 } from 'react-native';
 import { router } from 'expo-router';
 import { useLargePurchaseStore } from '@/store/largePurchaseStore';
@@ -44,7 +45,7 @@ export default function LargePurchaseResultsScreen() {
           <Text style={styles.noResultsText}>No calculation results available</Text>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           >
             <ArrowLeft size={20} color="#04233a" />
             <Text style={styles.backButtonText}>Go Back</Text>
@@ -54,8 +55,23 @@ export default function LargePurchaseResultsScreen() {
     );
   }
 
-  const handleShare = () => {
-    Alert.alert('Share Results', 'Share functionality would be implemented here');
+  const handleShare = async () => {
+    const { lumpSum, finance, saveFirst } = calculation.scenarios;
+    const line = (sc: typeof lumpSum) =>
+      `• ${sc.name}: ${sc.unavailable ? 'needs monthly savings' : formatCurrency(sc.netWorthImpact)}`;
+    const message = [
+      `Large purchase comparison for ${formatCurrency(purchaseAmount)} (${loanTerm} years, ${(expectedReturn * 100).toFixed(1)}% expected return, ${(loanRate * 100).toFixed(2)}% loan rate)`,
+      line(lumpSum),
+      line(finance),
+      line(saveFirst),
+      `Best option: ${calculation.bestScenario}`,
+      'McLaughlin Financial Group',
+    ].join('\n');
+    try {
+      await Share.share({ message, title: 'Large Purchase Comparison' });
+    } catch {
+      Alert.alert('Share Failed', 'Could not open the share sheet on this device.');
+    }
   };
 
   const handleDownload = async () => {
@@ -245,30 +261,30 @@ export default function LargePurchaseResultsScreen() {
               <Text style={styles.detailValue}>{formatCurrency(scenario.netCost)}</Text>
             </View>
 
-            {scenario.monthlyPayment && (
+            {!!scenario.monthlyPayment && (
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>Monthly Payment:</Text>
                 <Text style={styles.detailValue}>{formatCurrency(scenario.monthlyPayment)}</Text>
               </View>
             )}
 
-            {scenario.totalPayments && (
+            {!!scenario.totalPayments && (
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>Total Loan Payments:</Text>
                 <Text style={styles.detailValue}>{formatCurrency(scenario.totalPayments)}</Text>
               </View>
             )}
 
-            {scenario.investmentGrowth && (
+            {!!scenario.investmentGrowth && (
               <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Investment Growth:</Text>
+                <Text style={styles.detailLabel}>Invested Balance Before Payments:</Text>
                 <Text style={[styles.detailValue, { color: '#22c55e' }]}>
                   +{formatCurrency(scenario.investmentGrowth)}
                 </Text>
               </View>
             )}
 
-            {scenario.timeToSave && (
+            {!!scenario.timeToSave && (
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>Time to Save:</Text>
                 <Text style={styles.detailValue}>{formatTime(scenario.timeToSave)}</Text>
@@ -281,7 +297,7 @@ export default function LargePurchaseResultsScreen() {
                 styles.netWorthValue,
                 { color: scenario.netWorthImpact >= 0 ? '#22c55e' : '#ef4444' }
               ]}>
-                {scenario.netWorthImpact >= 0 ? '+' : ''}{formatCurrency(scenario.netWorthImpact)}
+                {scenario.unavailable ? 'Needs monthly savings' : `${scenario.netWorthImpact >= 0 ? '+' : ''}${formatCurrency(scenario.netWorthImpact)}`}
               </Text>
             </View>
           </View>
@@ -319,29 +335,31 @@ export default function LargePurchaseResultsScreen() {
         <View style={styles.insightCard}>
           <Text style={styles.insightTitle}>Understanding the Numbers</Text>
           <Text style={styles.insightDescription}>
-            The &ldquo;Net Worth Impact&rdquo; shows how each strategy affects your overall financial position over {loanTerm} years. These calculations assume you have {formatCurrency(purchaseAmount)} available and are deciding the optimal way to use it.
+            The &ldquo;Net Worth Impact&rdquo; compares each strategy after {loanTerm} years against simply keeping {formatCurrency(purchaseAmount)} invested at {(expectedReturn * 100).toFixed(1)}% and not buying. The item is counted at today&rsquo;s price in every case, so the numbers are directly comparable.
           </Text>
           <View style={styles.explanationList}>
             <Text style={styles.explanationItem}>
-              • <Text style={styles.bold}>Pay Lump Sum Now ({formatCurrency(calculation.scenarios.lumpSum.netWorthImpact)}):</Text> This represents the missed investment opportunity. By using {formatCurrency(purchaseAmount)} for the purchase instead of investing it at {(expectedReturn * 100).toFixed(1)}% for {loanTerm} years, you miss out on {formatCurrency(Math.abs(calculation.scenarios.lumpSum.netWorthImpact))} in potential growth.
+              • <Text style={styles.bold}>Pay Lump Sum Now ({formatCurrency(calculation.scenarios.lumpSum.netWorthImpact)}):</Text> the growth you give up by spending {formatCurrency(purchaseAmount)} today instead of investing it.
             </Text>
             <Text style={styles.explanationItem}>
-              • <Text style={styles.bold}>Finance + Invest ({formatCurrency(calculation.scenarios.finance.netWorthImpact)}):</Text> By financing the purchase and investing {formatCurrency(purchaseAmount - downPayment)} (after paying {formatCurrency(downPayment)} down payment), you earn {formatCurrency(calculation.scenarios.finance.investmentGrowth || 0)} in investment growth but pay {formatCurrency(calculation.scenarios.finance.totalPayments || 0)} in total loan payments, resulting in a net benefit of {formatCurrency(calculation.scenarios.finance.netWorthImpact)}.
+              • <Text style={styles.bold}>Finance + Invest ({formatCurrency(calculation.scenarios.finance.netWorthImpact)}):</Text> you pay {formatCurrency(downPayment)} down, invest {formatCurrency(purchaseAmount - downPayment)}, and pay {formatCurrency(calculation.scenarios.finance.monthlyPayment || 0)}/month ({formatCurrency(calculation.scenarios.finance.totalPayments || 0)} in total) out of that investment. It beats paying cash only when your return beats the loan rate.
             </Text>
             <Text style={styles.explanationItem}>
-              • <Text style={styles.bold}>Save First ({formatCurrency(calculation.scenarios.saveFirst.netWorthImpact)}):</Text> Waiting to save means the purchase price increases due to inflation, costing you an extra {formatCurrency(Math.abs(calculation.scenarios.saveFirst.netWorthImpact))} over {calculation.scenarios.saveFirst.timeToSave?.toFixed(1)} years.
+              {calculation.scenarios.saveFirst.unavailable
+                ? '• Save First: enter a monthly savings amount to compare this option.'
+                : `• Save First (${formatCurrency(calculation.scenarios.saveFirst.netWorthImpact)}): saving ${formatCurrency(monthlySavings)}/month (earning about 5%), it takes about ${(calculation.scenarios.saveFirst.timeToSave ?? 0).toFixed(1)} years, and inflation raises the price by ${formatCurrency(Math.abs(calculation.scenarios.saveFirst.netWorthImpact))} meanwhile.`}
             </Text>
           </View>
         </View>
 
-        {calculation.breakEvenRate && (
+        {calculation.breakEvenRate !== undefined && (
           <View style={styles.insightCard}>
             <Text style={styles.insightTitle}>Break-Even Analysis</Text>
             <Text style={styles.insightText}>
               Break-even investment return: {(calculation.breakEvenRate * 100).toFixed(2)}%
             </Text>
             <Text style={styles.insightDescription}>
-              This is the minimum return rate needed to make &ldquo;Finance + Invest&rdquo; more profitable than paying cash. 
+              Financing comes out ahead of paying cash when your investments earn more than the loan rate (after tax, in a non-registered account). 
               Your expected return is {(expectedReturn * 100).toFixed(2)}%, which is {expectedReturn > calculation.breakEvenRate ? 'above' : 'below'} the break-even point.
             </Text>
           </View>

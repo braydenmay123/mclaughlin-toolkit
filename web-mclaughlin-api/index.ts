@@ -56,6 +56,36 @@ function validate(body: unknown): QuoteSubmission | string {
   return { fields, contactName, contactEmail };
 }
 
+function validateContact(body: unknown): QuoteSubmission | string {
+  if (!body || typeof body !== "object") return "invalid_body";
+  const b = body as Record<string, unknown>;
+  if (typeof b.honeypot === "string" && b.honeypot.length > 0) return "spam";
+  const contactName = str(b.name, 120);
+  const contactEmail = str(b.email, 200);
+  if (contactName.length < 2) return "name_required";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return "email_invalid";
+  const interest = str(b.interest, 120);
+  if (!interest) return "interest_required";
+  const fields: Field[] = [
+    { label: "Name", value: contactName },
+    { label: "Email", value: contactEmail },
+  ];
+  const phone = str(b.phone, 40);
+  if (phone) fields.push({ label: "Phone", value: phone });
+  fields.push({ label: "Interested in", value: interest });
+  const notes = str(b.notes, MAX_VALUE);
+  if (notes) fields.push({ label: "Notes", value: notes });
+  const pageSource = str(b.pageSource, 120);
+  if (pageSource) fields.push({ label: "Came from", value: pageSource });
+  return { fields, contactName, contactEmail };
+}
+
+const FORM_NAMES = {
+  quote: "Insurance Quote Request",
+  contact: "New Client Lead",
+} as const;
+type FormKind = keyof typeof FORM_NAMES;
+
 export class QuoteInbox extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -71,26 +101,34 @@ export class QuoteInbox extends DurableObject<Env> {
           attempts INTEGER NOT NULL DEFAULT 0
         )
       `);
+      const cols = this.ctx.storage.sql
+        .exec<{ name: string }>(`PRAGMA table_info(submissions)`)
+        .toArray()
+        .map((c) => c.name);
+      if (!cols.includes("form")) {
+        this.ctx.storage.sql.exec(`ALTER TABLE submissions ADD COLUMN form TEXT NOT NULL DEFAULT 'quote'`);
+      }
     });
   }
 
-  async submit(sub: QuoteSubmission): Promise<{ id: string; emailed: boolean }> {
+  async submit(sub: QuoteSubmission, form: FormKind = "quote"): Promise<{ id: string; emailed: boolean }> {
     const id = crypto.randomUUID();
     const createdAt = new Date().toISOString();
     this.ctx.storage.sql.exec(
-      `INSERT INTO submissions (id, created_at, contact_name, contact_email, fields_json) VALUES (?, ?, ?, ?, ?)`,
+      `INSERT INTO submissions (id, created_at, contact_name, contact_email, fields_json, form) VALUES (?, ?, ?, ?, ?, ?)`,
       id,
       createdAt,
       sub.contactName,
       sub.contactEmail,
       JSON.stringify(sub.fields),
+      form,
     );
-    const emailed = await this.sendEmail(id, createdAt, sub.fields);
+    const emailed = await this.sendEmail(id, createdAt, sub.fields, form);
     if (!emailed) await this.scheduleRetry();
     return { id, emailed };
   }
 
-  private async sendEmail(id: string, createdAt: string, fields: Field[]): Promise<boolean> {
+  private async sendEmail(id: string, createdAt: string, fields: Field[], form: FormKind): Promise<boolean> {
     try {
       const res = await fetch(`${this.env.EXPO_PUBLIC_TOOLKIT_URL}/v2/email/form-submission`, {
         method: "POST",
@@ -99,7 +137,7 @@ export class QuoteInbox extends DurableObject<Env> {
           Authorization: `Bearer ${this.env.EXPO_PUBLIC_RORK_TOOLKIT_SECRET_KEY}`,
         },
         body: JSON.stringify({
-          form: "Insurance Quote Request",
+          form: FORM_NAMES[form] ?? FORM_NAMES.quote,
           fields: [...fields, { label: "Submitted", value: createdAt }, { label: "Reference", value: id }],
         }),
       });
@@ -124,13 +162,14 @@ export class QuoteInbox extends DurableObject<Env> {
 
   async alarm(): Promise<void> {
     const rows = this.ctx.storage.sql
-      .exec<{ id: string; created_at: string; fields_json: string }>(
-        `SELECT id, created_at, fields_json FROM submissions WHERE emailed = 0 AND attempts < 20 ORDER BY created_at LIMIT 20`,
+      .exec<{ id: string; created_at: string; fields_json: string; form: string }>(
+        `SELECT id, created_at, fields_json, form FROM submissions WHERE emailed = 0 AND attempts < 20 ORDER BY created_at LIMIT 20`,
       )
       .toArray();
     let pending = false;
     for (const row of rows) {
-      const ok = await this.sendEmail(row.id, row.created_at, JSON.parse(row.fields_json) as Field[]);
+      const form: FormKind = row.form === "contact" ? "contact" : "quote";
+      const ok = await this.sendEmail(row.id, row.created_at, JSON.parse(row.fields_json) as Field[], form);
       if (!ok) pending = true;
     }
     if (pending) await this.ctx.storage.setAlarm(Date.now() + RETRY_DELAY_MS);
@@ -159,7 +198,23 @@ export default {
         return json({ error: result }, 400);
       }
       const stub = env.QUOTE_INBOX.get(env.QUOTE_INBOX.idFromName("inbox"));
-      const { id } = await stub.submit(result);
+      const { id } = await stub.submit(result, "quote");
+      return json({ ok: true, id });
+    }
+    if (url.pathname === "/api/contact" && request.method === "POST") {
+      let body: unknown;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "invalid_json" }, 400);
+      }
+      const result = validateContact(body);
+      if (typeof result === "string") {
+        if (result === "spam") return json({ ok: true });
+        return json({ error: result }, 400);
+      }
+      const stub = env.QUOTE_INBOX.get(env.QUOTE_INBOX.idFromName("inbox"));
+      const { id } = await stub.submit(result, "contact");
       return json({ ok: true, id });
     }
     return json({ error: "not_found" }, 404);

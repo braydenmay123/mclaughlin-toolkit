@@ -42,9 +42,19 @@ export default function ResultsScreen() {
     currentSavings,
     timeToReachDownPayment,
     practicePaymentAmount,
+    minimumDownPayment,
+    cmhcPremium,
+    cmhcPremiumRate,
+    stressTestRate,
+    equity5Years,
+    equity10Years,
+    mortgageTermYears,
     userInfo,
     calculateResults,
   } = useCalculatorStore();
+  const biWeeklyInsurance = (monthlyInsurance * 12) / 26;
+  const belowMinimumDown = downPaymentAmount + 0.5 < minimumDownPayment;
+  const insuredTooLong = cmhcPremiumRate > 0 && mortgageTermYears > 30;
 
   // State for modals
   const [financialBenefitsModalVisible, setFinancialBenefitsModalVisible] = useState(false);
@@ -62,10 +72,7 @@ export default function ResultsScreen() {
 
   // Handle PDF download
   const handleDownloadPDF = async () => {
-    if (!userInfo) {
-      console.warn('No user info available for PDF generation');
-      return;
-    }
+    if (!userInfo) return;
 
     const pdfData: EmailData = {
       name: userInfo.name,
@@ -76,6 +83,7 @@ export default function ResultsScreen() {
         downPaymentAmount,
         downPaymentPercent,
         mortgageAmount,
+        cmhcPremium,
         biWeeklyMortgagePayment,
         annualMortgagePayment,
         biWeeklyUtilitiesAndTaxes,
@@ -146,9 +154,11 @@ export default function ResultsScreen() {
               },
               {
                 label: "Estimated Time to Save",
-                value: timeToReachDownPayment > 0 
-                  ? `${Math.ceil(timeToReachDownPayment)} months` 
-                  : "Ready now!",
+                value: timeToReachDownPayment < 0
+                  ? "Not possible on current budget"
+                  : timeToReachDownPayment > 0
+                    ? `${Math.ceil(timeToReachDownPayment)} months`
+                    : "Ready now!",
               },
             ]}
           />
@@ -156,14 +166,26 @@ export default function ResultsScreen() {
           <PracticeBeforeBuySection 
             practiceAmount={practicePaymentAmount}
             currentRent={currentBiWeeklyRent}
-            totalHousingCost={biWeeklyTotalCostOfOwnership + (monthlyInsurance / 2)}
+            totalHousingCost={biWeeklyTotalCostOfOwnership + biWeeklyInsurance}
           />
           
           <ResultsCard
             title="Mortgage Details"
             items={[
               {
-                label: "Mortgage Amount",
+                label: "Minimum Down Payment Required",
+                value: minimumDownPayment,
+                isCurrency: true,
+              },
+              ...(cmhcPremium > 0
+                ? [{
+                    label: `CMHC Insurance (${cmhcPremiumRate.toFixed(2)}%, added to loan)`,
+                    value: cmhcPremium,
+                    isCurrency: true,
+                  }]
+                : []),
+              {
+                label: cmhcPremium > 0 ? "Total Mortgage (incl. CMHC)" : "Mortgage Amount",
                 value: mortgageAmount,
                 isHighlighted: true,
                 isCurrency: true,
@@ -179,12 +201,31 @@ export default function ResultsScreen() {
                 isCurrency: true,
               },
               {
-                label: "Monthly Insurance",
+                label: "Monthly Home Insurance",
                 value: monthlyInsurance,
                 isCurrency: true,
               },
+              {
+                label: `Stress-Test Qualifying Rate`,
+                value: `${stressTestRate.toFixed(2)}%`,
+              },
             ]}
           />
+          {(belowMinimumDown || insuredTooLong) && (
+            <View style={[styles.affordabilityContainer, styles.notAffordableBackground]}>
+              <Text style={styles.affordabilityTitle}>Check your numbers</Text>
+              {belowMinimumDown && (
+                <Text style={styles.affordabilityDescription}>
+                  {`Canadian rules require at least ${formatCurrency(minimumDownPayment)} down on a ${formatCurrency(homePrice)} home (5% of the first $500,000, 10% of the portion up to $1.5M, and 20% at $1.5M or more).`}
+                </Text>
+              )}
+              {insuredTooLong && (
+                <Text style={styles.affordabilityDescription}>
+                  With less than 20% down, the longest insured amortization is 30 years (first-time buyers and new builds) or 25 years otherwise.
+                </Text>
+              )}
+            </View>
+          )}
           
           <ResultsCard
             title="Cost of Ownership"
@@ -201,12 +242,12 @@ export default function ResultsScreen() {
               },
               {
                 label: "Bi-Weekly Insurance",
-                value: monthlyInsurance / 2,
+                value: biWeeklyInsurance,
                 isCurrency: true,
               },
               {
                 label: "Total Bi-Weekly Cost",
-                value: biWeeklyTotalCostOfOwnership + (monthlyInsurance / 2),
+                value: biWeeklyTotalCostOfOwnership + biWeeklyInsurance,
                 isHighlighted: true,
                 isCurrency: true,
               },
@@ -223,12 +264,12 @@ export default function ResultsScreen() {
               },
               {
                 label: "Future Bi-Weekly Housing Cost",
-                value: biWeeklyTotalCostOfOwnership + (monthlyInsurance / 2),
+                value: biWeeklyTotalCostOfOwnership + biWeeklyInsurance,
                 isCurrency: true,
               },
               {
                 label: "Bi-Weekly Difference",
-                value: Math.abs(biWeeklyAffordabilityGap + (monthlyInsurance / 2)),
+                value: Math.abs(biWeeklyAffordabilityGap),
                 isHighlighted: true,
                 isCurrency: true,
               },
@@ -237,6 +278,34 @@ export default function ResultsScreen() {
           
           {annualIncome > 0 && (
             <>
+
+              <TouchableOpacity
+                onPress={() => setFinancialBenefitsModalVisible(true)}
+                activeOpacity={0.7}
+              >
+                <ResultsCard
+                  title="Qualification & Buyer Programs"
+                  showChevron={true}
+                  items={[
+                    {
+                      label: "Estimated Max Mortgage (stress test)",
+                      value: mortgagePreQualification,
+                      isHighlighted: true,
+                      isCurrency: true,
+                    },
+                    {
+                      label: "This Home's Mortgage",
+                      value: mortgageAmount,
+                      isCurrency: true,
+                    },
+                    {
+                      label: "First-Time Buyer Tax Credit",
+                      value: annualTaxSavings,
+                      isCurrency: true,
+                    },
+                  ]}
+                />
+              </TouchableOpacity>
 
               <TouchableOpacity 
                 onPress={() => setLongTermImpactModalVisible(true)}
@@ -248,12 +317,12 @@ export default function ResultsScreen() {
                   items={[
                     {
                       label: "5-Year Home Equity (Est.)",
-                      value: (homePrice * 0.1) + (biWeeklyMortgagePayment * 26 * 5 * 0.3),
+                      value: equity5Years,
                       isCurrency: true,
                     },
                     {
                       label: "10-Year Home Equity (Est.)",
-                      value: (homePrice * 0.2) + (biWeeklyMortgagePayment * 26 * 10 * 0.4),
+                      value: equity10Years,
                       isCurrency: true,
                     },
                     {
@@ -280,7 +349,7 @@ export default function ResultsScreen() {
             <Text style={styles.affordabilityDescription}>
               {isAffordable
                 ? "Your current rent is higher than or equal to the estimated cost of owning this home."
-                : `You would need to save an additional ${formatCurrency(biWeeklyAffordabilityGap + (monthlyInsurance / 2))} bi-weekly to afford this home.`}
+                : `Owning would cost about ${formatCurrency(biWeeklyAffordabilityGap)} more every two weeks than your current rent.`}
             </Text>
           </View>
           
@@ -313,10 +382,9 @@ export default function ResultsScreen() {
         title="Financial Benefits of Homeownership"
       >
         <FinancialBenefitsDetail
-          annualTaxSavings={annualTaxSavings}
           annualIncome={annualIncome}
           mortgagePreQualification={mortgagePreQualification}
-          annualMortgagePayment={annualMortgagePayment}
+          stressTestRate={stressTestRate}
         />
       </DetailModal>
       

@@ -38,7 +38,7 @@ export default function EducationGate() {
   };
 
   const handleGateClose = () => {
-    router.back();
+    (router.canGoBack() ? router.back() : router.replace("/"));
   };
 
   if (isLoading) {

@@ -8,6 +8,8 @@ export interface PurchaseScenario {
   investmentGrowth?: number;
   timeToSave?: number;
   netWorthImpact: number;
+  /** true when the scenario can't happen with the inputs (e.g. $0 monthly savings) */
+  unavailable?: boolean;
 }
 
 export interface PurchaseCalculation {
@@ -55,7 +57,8 @@ interface LargePurchaseStore {
 
 // Financial calculation helpers
 function calculatePMT(rate: number, nper: number, pv: number): number {
-  if (rate === 0) return pv / (nper * 12);
+  if (!(nper > 0) || !(pv > 0)) return 0;
+  if (!(rate > 0)) return pv / (nper * 12);
   const monthlyRate = rate / 12;
   const numPayments = nper * 12;
   return (pv * monthlyRate * Math.pow(1 + monthlyRate, numPayments)) / 
@@ -93,75 +96,81 @@ export const useLargePurchaseStore = create<LargePurchaseStore>((set, get) => ({
       loanRate,
       loanTerm,
       expectedReturn,
+      savingsRate,
       monthlySavings,
       inflationRate
     } = get();
     
-    // Scenario A: Pay Lump Sum Now
-    // Using default values: $50k purchase, $10k down payment
-    // Net worth impact = missed investment opportunity on the $50k
-    const lumpSumNetCost = purchaseAmount;
-    const missedInvestmentGrowth = purchaseAmount * Math.pow(1 + expectedReturn, loanTerm);
-    const lumpSumNetWorthImpact = -(missedInvestmentGrowth - purchaseAmount); // -$20,100 with defaults
-    
+    // All three scenarios are measured the same way: change in net worth after
+    // `years`, versus keeping the full purchase amount invested and not buying.
+    // The item itself is valued at its price today in every scenario.
+    const price = Math.max(0, purchaseAmount);
+    const down = Math.min(Math.max(0, downPayment), price);
+    const years = loanTerm > 0 ? loanTerm : 5;
+    const r = Math.max(-0.99, expectedReturn) / 12;
+    const months = years * 12;
+    const growth = Math.pow(1 + r, months);
+    const fvAnnuity = (pmt: number) => (r === 0 ? pmt * months : (pmt * (growth - 1)) / r);
+    const baseline = price * growth;
+
+    // Scenario A: pay cash now -> nothing left invested
     const lumpSum: PurchaseScenario = {
       name: 'Pay Lump Sum Now',
-      netCost: lumpSumNetCost,
-      netWorthImpact: lumpSumNetWorthImpact
+      netCost: price,
+      netWorthImpact: 0 + price - baseline,
     };
-    
-    // Scenario B: Finance + Invest
-    // Finance the purchase and invest the remaining $40k (since $10k goes to down payment)
-    const loanAmount = purchaseAmount - downPayment;
-    const monthlyPayment = calculatePMT(loanRate, loanTerm, loanAmount);
-    const totalPayments = monthlyPayment * loanTerm * 12;
-    const financeNetCost = totalPayments + downPayment;
-    
-    // Investment growth on the $40k that remains after down payment
-    const investmentAmount = purchaseAmount - downPayment;
-    const investmentGrowth = investmentAmount * Math.pow(1 + expectedReturn, loanTerm);
-    
-    // Net worth impact = investment growth - total loan payments
-    // With defaults: $56,102 investment growth - $52,102 total payments = +$4,000
-    const financeNetWorthImpact = investmentGrowth - totalPayments;
-    
+
+    // Scenario B: pay the down payment, invest the rest, make loan payments out of the investment
+    const loanAmount = price - down;
+    const monthlyPayment = calculatePMT(Math.max(0, loanRate), years, loanAmount);
+    const totalPayments = monthlyPayment * months;
+    const investmentGrowth = loanAmount * growth;
+    const financeEndWealth = investmentGrowth - fvAnnuity(monthlyPayment);
     const finance: PurchaseScenario = {
       name: 'Finance + Invest',
-      netCost: financeNetCost,
+      netCost: totalPayments + down,
       monthlyPayment,
       totalPayments,
       investmentGrowth,
-      netWorthImpact: financeNetWorthImpact
+      netWorthImpact: financeEndWealth + price - baseline,
     };
-    
-    // Scenario C: Save First, Buy Later
-    // Calculate time needed to save for purchase amount
-    const timeToSaveYears = purchaseAmount / (monthlySavings * 12);
-    const adjustedTimeToSave = Math.max(0.5, timeToSaveYears); // Minimum 6 months
-    
-    const futureCost = purchaseAmount * Math.pow(1 + inflationRate, adjustedTimeToSave);
-    const savingsNeeded = futureCost;
-    const actualTimeToSave = savingsNeeded / (monthlySavings * 12);
-    
-    // Net worth impact is the opportunity cost of delaying the purchase
-    const saveFirstNetWorthImpact = -(futureCost - purchaseAmount); // Cost of inflation
-    
-    const saveFirst: PurchaseScenario = {
-      name: 'Save First, Buy Later',
-      netCost: futureCost,
-      timeToSave: actualTimeToSave,
-      netWorthImpact: saveFirstNetWorthImpact
-    };
-    
-    // Determine best scenario (least negative or most positive net worth impact)
-    const scenarios = [lumpSum, finance, saveFirst];
-    const bestScenario = scenarios.reduce((best, current) => 
+
+    // Scenario C: keep saving each month (earning the savings rate) until the inflated price is reached
+    const futurePriceAt = (y: number) => price * Math.pow(1 + inflationRate, y);
+    let timeToSaveYears: number | undefined;
+    if (monthlySavings > 0) {
+      const sr = Math.max(0, savingsRate) / 12;
+      let saved = 0;
+      for (let m = 1; m <= 600; m++) {
+        saved = saved * (1 + sr) + monthlySavings;
+        if (saved >= futurePriceAt(m / 12)) {
+          timeToSaveYears = m / 12;
+          break;
+        }
+      }
+    }
+    const saveFirst: PurchaseScenario = timeToSaveYears !== undefined
+      ? {
+          name: 'Save First, Buy Later',
+          netCost: futurePriceAt(timeToSaveYears),
+          timeToSave: timeToSaveYears,
+          netWorthImpact: -(futurePriceAt(timeToSaveYears) - price),
+        }
+      : {
+          name: 'Save First, Buy Later',
+          netCost: price,
+          netWorthImpact: 0,
+          unavailable: true,
+        };
+
+    const scenarios = [lumpSum, finance, saveFirst].filter((sc) => !sc.unavailable);
+    const bestScenario = scenarios.reduce((best, current) =>
       current.netWorthImpact > best.netWorthImpact ? current : best
     ).name;
-    
-    // Calculate break-even rate (rate needed for finance+invest to beat lump sum)
-    const breakEvenRate = Math.pow(financeNetCost / purchaseAmount, 1 / loanTerm) - 1;
-    
+
+    // Financing beats paying cash when the investment return beats the loan rate
+    const breakEvenRate = Math.max(0, loanRate);
+
     const calculation: PurchaseCalculation = {
       scenarios: {
         lumpSum,

@@ -4,165 +4,99 @@ import Colors from "@/constants/colors";
 import { formatCurrency } from "@/utils/calculations";
 
 interface FinancialBenefitsDetailProps {
-  annualTaxSavings: number;
   annualIncome: number;
   mortgagePreQualification: number;
-  annualMortgagePayment: number;
+  stressTestRate: number;
+}
+
+function Bullet({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.bulletContainer}>
+      <Text style={styles.bullet}>•</Text>
+      <Text style={styles.bulletText}>
+        <Text style={styles.bold}>{title}:</Text> {children}
+      </Text>
+    </View>
+  );
 }
 
 export default function FinancialBenefitsDetail({
-  annualTaxSavings,
   annualIncome,
   mortgagePreQualification,
-  annualMortgagePayment,
+  stressTestRate,
 }: FinancialBenefitsDetailProps) {
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionTitle}>Tax Benefits of Homeownership</Text>
+      <Text style={styles.sectionTitle}>First-Time Buyer Help in Canada</Text>
       <Text style={styles.paragraph}>
-        As a homeowner, you may be eligible for various tax benefits that can significantly reduce your overall tax burden. These benefits can make homeownership more affordable in the long run.
+        In Canada, mortgage interest on your own home is not tax-deductible. The real savings for first-time buyers come from these programs:
       </Text>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Your Estimated Tax Benefits</Text>
+        <Text style={styles.cardTitle}>Money Back When You Buy</Text>
         <View style={styles.divider} />
-        
         <View style={styles.row}>
-          <Text style={styles.label}>Annual Tax Savings:</Text>
-          <Text style={styles.value}>{formatCurrency(annualTaxSavings)}</Text>
+          <Text style={styles.label}>Home Buyers&apos; Amount (federal tax credit)</Text>
+          <Text style={styles.value}>{formatCurrency(1500)}</Text>
         </View>
-        
         <View style={styles.row}>
-          <Text style={styles.label}>Monthly Tax Benefit:</Text>
-          <Text style={styles.value}>{formatCurrency(annualTaxSavings / 12)}</Text>
+          <Text style={styles.label}>Ontario land transfer tax refund (up to)</Text>
+          <Text style={styles.value}>{formatCurrency(4000)}</Text>
         </View>
-        
         <View style={styles.row}>
-          <Text style={styles.label}>Bi-Weekly Tax Benefit:</Text>
-          <Text style={styles.value}>{formatCurrency(annualTaxSavings / 26)}</Text>
-        </View>
-        
-        <View style={styles.row}>
-          <Text style={styles.label}>5-Year Tax Savings:</Text>
-          <Text style={styles.value}>{formatCurrency(annualTaxSavings * 5)}</Text>
+          <Text style={styles.label}>Toronto land transfer tax rebate (up to)</Text>
+          <Text style={styles.value}>{formatCurrency(4475)}</Text>
         </View>
       </View>
 
-      <Text style={styles.sectionTitle}>How Tax Benefits Work</Text>
-      <Text style={styles.paragraph}>
-        The tax benefits of homeownership primarily come from the ability to deduct mortgage interest and property taxes from your taxable income. Here's how it works:
-      </Text>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          <Text style={styles.bold}>Mortgage Interest Deduction:</Text> You can deduct the interest paid on your mortgage from your taxable income, reducing your overall tax liability.
-        </Text>
-      </View>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          <Text style={styles.bold}>Property Tax Deduction:</Text> Property taxes paid on your primary residence can be deducted from your taxable income.
-        </Text>
-      </View>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          <Text style={styles.bold}>Home Office Deduction:</Text> If you work from home, you may be eligible to deduct a portion of your housing expenses.
-        </Text>
-      </View>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          <Text style={styles.bold}>Capital Gains Exclusion:</Text> When you sell your primary residence, you may exclude up to $250,000 ($500,000 for married couples) of capital gains from your income.
-        </Text>
-      </View>
+      <Bullet title="Home Buyers' Amount">
+        Claim $10,000 on your tax return the year you buy, worth $1,500 in federal tax savings.
+      </Bullet>
+      <Bullet title="Home Buyers' Plan (HBP)">
+        Withdraw up to $60,000 from your RRSP tax-free toward your first home ($120,000 for a couple). Repay it over 15 years.
+      </Bullet>
+      <Bullet title="Principal Residence Exemption">
+        When you sell your home, the gain is generally tax-free as long as it was your principal residence for every year you owned it.
+      </Bullet>
+      <Bullet title="GST/HST New Housing Rebates">
+        Buying a newly built home? You may get part of the GST/HST back, and first-time buyers may qualify for the full GST rebate on new homes up to $1 million.
+      </Bullet>
+      <Bullet title="Home office expenses">
+        Only deductible if you are self-employed or your employer signs Form T2200 requiring you to work from home.
+      </Bullet>
 
       <Text style={styles.sectionTitle}>First Home Savings Account (FHSA)</Text>
       <Text style={styles.paragraph}>
-        The Tax-Free First Home Savings Account (FHSA) is a powerful tool for first-time homebuyers in Canada:
+        The FHSA is a powerful tool for first-time homebuyers in Canada, and it can be used together with the Home Buyers&apos; Plan:
       </Text>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          <Text style={styles.bold}>Tax-deductible contributions:</Text> Contribute up to $8,000 per year (lifetime limit of $40,000; unchanged for 2027) and deduct this amount from your taxable income. Up to $8,000 of unused room carries forward, allowing up to $16,000 in one year.
-        </Text>
-      </View>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          <Text style={styles.bold}>Tax-free growth:</Text> Investments grow tax-free within the account.
-        </Text>
-      </View>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          <Text style={styles.bold}>Tax-free withdrawals:</Text> Withdraw funds tax-free when used to purchase your first home.
-        </Text>
-      </View>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          <Text style={styles.bold}>Flexibility:</Text> If not used for a home purchase, funds can be transferred to an RRSP without affecting contribution room.
-        </Text>
-      </View>
+      <Bullet title="Tax-deductible contributions">
+        Contribute up to $8,000 per year (lifetime limit of $40,000; unchanged for 2027) and deduct it from your taxable income. Up to $8,000 of unused room carries forward, allowing up to $16,000 in one year.
+      </Bullet>
+      <Bullet title="Tax-free growth">Investments grow tax-free within the account.</Bullet>
+      <Bullet title="Tax-free withdrawals">Withdraw funds tax-free to buy your first home.</Bullet>
+      <Bullet title="Flexibility">
+        If you don&apos;t buy a home, transfer the funds to your RRSP without using any RRSP room.
+      </Bullet>
 
       <Text style={styles.sectionTitle}>Mortgage Pre-Qualification</Text>
       <Text style={styles.paragraph}>
-        Based on your annual income of {formatCurrency(annualIncome)}, you may qualify for a mortgage of approximately:
+        Based on your household income of {formatCurrency(annualIncome)}, your debts and your home costs, you may qualify for a mortgage of approximately:
       </Text>
-      
       <View style={styles.highlightBox}>
         <Text style={styles.highlightText}>{formatCurrency(mortgagePreQualification)}</Text>
       </View>
-      
       <Text style={styles.paragraph}>
-        This estimate is based on standard lending criteria that typically allow 28-36% of your gross income for housing expenses. Your actual qualification amount may vary based on your credit score, existing debt, and other factors.
+        Lenders must qualify you at the stress-test rate of {stressTestRate.toFixed(2)}% (the greater of your rate plus 2% or 5.25%). Housing costs can be up to 39% of gross income (GDS), and housing plus other debts up to 44% (TDS). Your actual amount depends on your credit, the lender and the property.
       </Text>
-      
-      <Text style={styles.sectionTitle}>Maximizing Your Tax Benefits</Text>
-      <Text style={styles.paragraph}>
-        To maximize your tax benefits as a homeowner:
-      </Text>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          Keep detailed records of all home-related expenses
-        </Text>
-      </View>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          Consider itemizing deductions instead of taking the standard deduction
-        </Text>
-      </View>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          Consult with Joe at McLaughlin Financial Group for personalized tax planning strategies
-        </Text>
-      </View>
-      
-      <View style={styles.bulletContainer}>
-        <Text style={styles.bullet}>•</Text>
-        <Text style={styles.bulletText}>
-          Review your tax strategy annually as tax laws and your financial situation change
-        </Text>
-      </View>
-      
+
+      <Text style={styles.sectionTitle}>Making the Most of It</Text>
+      <Bullet title="Stack your savings">Use an FHSA and the RRSP Home Buyers&apos; Plan together for your down payment.</Bullet>
+      <Bullet title="Keep records">Keep your purchase documents to claim the tax credit and land transfer tax refunds.</Bullet>
+      <Bullet title="Get advice">Talk with Joe at McLaughlin Financial Group for a plan built around your situation.</Bullet>
+
       <View style={styles.noteBox}>
         <Text style={styles.noteText}>
-          Note: Tax benefits are based on current tax laws and may change. This information is provided for educational purposes only and is not tax advice. Please consult with a tax professional for advice specific to your situation.
+          Note: Program amounts reflect current federal and Ontario rules and may change. This information is for education only and is not tax advice.
         </Text>
       </View>
     </View>

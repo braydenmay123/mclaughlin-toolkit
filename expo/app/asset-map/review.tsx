@@ -146,7 +146,7 @@ export default function AssetMapReview() {
   const handleBack = async () => {
     if (!assetMapData) return;
     await saveAssetMapData({ ...assetMapData, currentStep: 3 });
-    router.back();
+    (router.canGoBack() ? router.back() : router.replace("/"));
   };
 
   const handleEditStep = async (step: number) => {
@@ -304,11 +304,11 @@ export default function AssetMapReview() {
         timestamp: new Date().toISOString(),
       };
       await storeUserAnalytics(payload);
-      Alert.alert('Report Sent', 'Your asset map report has been queued for your advisor.');
+      Alert.alert('Report Sent', 'Your advisor has received your asset map summary and will be in touch.');
     } catch (e) {
       Alert.alert(
-        'Partial Success',
-        'We saved your report locally. Please try again later if the advisor did not receive it.'
+        "Couldn't Send Report",
+        e instanceof Error ? e.message : 'Please check your connection and try again.'
       );
     } finally {
       setIsSending(false);

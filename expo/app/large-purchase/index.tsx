@@ -61,6 +61,16 @@ export default function LargePurchaseScreen() {
       return;
     }
 
+    if (lTerm <= 0 || lTerm > 30) {
+      Alert.alert('Invalid Input', 'Please enter a loan term between 1 and 30 years.');
+      return;
+    }
+
+    if (lRate < 0 || eReturn < -0.5 || iRate < 0) {
+      Alert.alert('Invalid Input', 'Rates cannot be negative.');
+      return;
+    }
+
     setPurchaseAmount(purchase);
     setDownPayment(down);
     setLoanRate(lRate);

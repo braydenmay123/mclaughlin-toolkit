@@ -819,7 +819,7 @@ export default function EducationChapter() {
         goPrev();
       } else if (e.key === "Escape") {
         e.preventDefault();
-        router.back();
+        (router.canGoBack() ? router.back() : router.replace("/"));
       }
     };
     window.addEventListener("keydown", onKey);
@@ -845,7 +845,7 @@ export default function EducationChapter() {
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.headerButton}
-            onPress={() => router.back()}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
@@ -912,7 +912,7 @@ export default function EducationChapter() {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.headerButton}
-          onPress={() => router.back()}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           accessibilityRole="button"
           accessibilityLabel="Back to Education"
         >

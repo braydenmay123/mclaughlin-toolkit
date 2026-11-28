@@ -100,12 +100,6 @@ export default function UserInfoModal({
       setIsSubmitting(true);
       
       try {
-        console.log('Submitting user info:', { 
-          name: name.trim(), 
-          email: email.trim(), 
-          calculatorType: calculatorType || 'Calculator' 
-        });
-        
         // Store user analytics for advisor tracking
         await storeUserAnalytics({
           name: name.trim(),
@@ -115,19 +109,15 @@ export default function UserInfoModal({
           timestamp: new Date().toISOString()
         });
         
-        console.log('User analytics stored successfully');
-        
         // Proceed to results
         onSubmit(name.trim(), email.trim().toLowerCase());
         resetForm();
         
-      } catch (error) {
-        console.error('Failed to store user analytics:', error);
-        
+      } catch {
         // Show error but still allow user to proceed
         Alert.alert(
           "Warning",
-          "There was an issue saving your information for our records, but you can still view your results. Would you like to continue?",
+          "We couldn't send your details to your advisor right now (check your connection). You can still view your results. Continue?",
           [
             { text: "Cancel", style: "cancel" },
             { 

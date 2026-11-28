@@ -101,7 +101,7 @@ export default function AssetMapInsurance() {
     };
     
     await saveAssetMapDataAsync(updatedData);
-    router.back();
+    (router.canGoBack() ? router.back() : router.replace("/"));
   };
 
   if (isLoading) {

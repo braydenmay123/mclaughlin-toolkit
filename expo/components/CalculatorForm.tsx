@@ -14,6 +14,7 @@ import { useCalculatorStore } from "@/store/calculatorStore";
 import Colors from "@/constants/colors";
 import { DollarSign, Percent, Info, CreditCard } from "lucide-react-native";
 import UserInfoModal from "@/components/UserInfoModal";
+import { calculateMinimumDownPayment, formatCurrency } from "@/utils/calculations";
 
 export default function CalculatorForm() {
   const router = useRouter();
@@ -64,17 +65,24 @@ export default function CalculatorForm() {
     
     if (!downPaymentPercent || downPaymentPercent <= 0 || downPaymentPercent > 100) {
       newErrors.downPaymentPercent = "Please enter a valid down payment percentage (1-100)";
+    } else if (homePrice > 0) {
+      const minimum = calculateMinimumDownPayment(homePrice);
+      if ((homePrice * downPaymentPercent) / 100 + 0.5 < minimum) {
+        newErrors.downPaymentPercent = `Minimum down payment for this price is ${formatCurrency(minimum)} (${((minimum / homePrice) * 100).toFixed(2)}%)`;
+      }
     }
     
-    if (!mortgageTermYears || mortgageTermYears <= 0) {
-      newErrors.mortgageTermYears = "Please enter a valid mortgage term";
+    if (!mortgageTermYears || mortgageTermYears <= 0 || mortgageTermYears > 35) {
+      newErrors.mortgageTermYears = "Please enter an amortization between 1 and 35 years";
+    } else if (downPaymentPercent < 20 && mortgageTermYears > 30) {
+      newErrors.mortgageTermYears = "With less than 20% down, the maximum amortization is 30 years";
     }
     
     if (!biWeeklyUtilitiesAndTaxes || biWeeklyUtilitiesAndTaxes < 0) {
       newErrors.biWeeklyUtilitiesAndTaxes = "Please enter valid utilities and taxes";
     }
     
-    if (!currentBiWeeklyRent || currentBiWeeklyRent < 0) {
+    if (currentBiWeeklyRent < 0 || Number.isNaN(currentBiWeeklyRent)) {
       newErrors.currentBiWeeklyRent = "Please enter valid current rent";
     }
     
@@ -188,7 +196,7 @@ export default function CalculatorForm() {
             </View>
             
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Mortgage Term (Years)</Text>
+              <Text style={styles.label}>Amortization Period (Years)</Text>
               <View style={[
                 styles.inputContainer,
                 focusedField === "mortgageTermYears" && styles.inputContainerFocused,

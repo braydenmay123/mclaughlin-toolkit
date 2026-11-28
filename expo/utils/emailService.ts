@@ -1,3 +1,6 @@
+import { Share } from 'react-native';
+import { submitContact } from '@/lib/backend';
+
 export interface EmailData {
   name: string;
   email: string;
@@ -30,70 +33,56 @@ const storeAnalytics = async (data: AnalyticsData): Promise<void> => {
     if (typeof window !== 'undefined' && window.localStorage) {
       localStorage.setItem('calculator_analytics', JSON.stringify(limitedData));
     }
-    
-    try {
-      await fetch('/api/analytics/track', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-    } catch (e) {
-      console.warn('Server analytics track failed, using client-only storage');
-    }
-  } catch (error) {
-    console.error('Failed to store analytics:', error);
+  } catch {
+    // Local history is best effort.
   }
 };
 
-export const storeUserAnalytics = async (data: EmailData): Promise<void> => {
-  try {
-    const sessionId = generateSessionId();
-    const analyticsData: AnalyticsData = {
-      calculatorType: data.calculatorType,
-      userInfo: {
-        name: data.name,
-        email: data.email
-      },
-      results: data.results || {},
-      timestamp: data.timestamp,
-      sessionId
-    };
-
-    await storeAnalytics(analyticsData);
-    console.log('User analytics stored:', {
-      name: data.name,
-      email: data.email,
-      calculatorType: data.calculatorType,
-      sessionId
-    });
-
-    try {
-      const pageSource = typeof window !== 'undefined' && window.location ? window.location.pathname : 'app';
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: data.name,
-          email: data.email,
-          phone: undefined,
-          interest: data.calculatorType,
-          notes: 'Auto-logged from calculator submission',
-          pageSource,
-          honeypot: ''
-        })
-      });
-      if (!res.ok) {
-        console.warn('Advisor contact forwarding failed with status:', res.status);
-      } else {
-        console.log('Advisor contact forwarding succeeded');
+const summarizeResults = (results: unknown): string => {
+  if (!results || typeof results !== 'object') return '';
+  const lines: string[] = [];
+  const walk = (obj: Record<string, unknown>, prefix: string) => {
+    for (const [key, value] of Object.entries(obj)) {
+      if (lines.length >= 40) return;
+      const label = prefix ? `${prefix} ${key}` : key;
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        lines.push(`${label}: ${Math.round(value * 100) / 100}`);
+      } else if (typeof value === 'string' && value.length < 200) {
+        lines.push(`${label}: ${value}`);
+      } else if (typeof value === 'boolean') {
+        lines.push(`${label}: ${value ? 'yes' : 'no'}`);
+      } else if (value && typeof value === 'object' && !Array.isArray(value) && !prefix) {
+        walk(value as Record<string, unknown>, key);
       }
-    } catch (err) {
-      console.warn('Advisor contact forwarding error:', err);
     }
-  } catch (error) {
-    console.error('Failed to store user analytics:', error);
-    throw error;
-  }
+  };
+  walk(results as Record<string, unknown>, '');
+  return lines.join('\n').slice(0, 1900);
+};
+
+/**
+ * Keeps a local copy and sends the lead (with a short results summary) to the advisor.
+ * Throws when the advisor could not be reached, so callers can tell the user the truth.
+ */
+export const storeUserAnalytics = async (data: EmailData): Promise<void> => {
+  await storeAnalytics({
+    calculatorType: data.calculatorType,
+    userInfo: { name: data.name, email: data.email },
+    results: data.results || {},
+    timestamp: data.timestamp,
+    sessionId: generateSessionId(),
+  });
+
+  const pageSource = typeof window !== 'undefined' && window.location ? window.location.pathname : 'app';
+  const summary = summarizeResults(data.results);
+  await submitContact({
+    name: data.name,
+    email: data.email,
+    interest: data.calculatorType || 'Calculator',
+    notes: summary ? `Results from ${data.calculatorType}:\n${summary}` : `Used the ${data.calculatorType}`,
+    pageSource,
+    honeypot: '',
+  });
 };
 
 export const getStoredAnalytics = async (): Promise<AnalyticsData[]> => {
@@ -103,8 +92,7 @@ export const getStoredAnalytics = async (): Promise<AnalyticsData[]> => {
       return stored ? JSON.parse(stored) : [];
     }
     return [];
-  } catch (error) {
-    console.error('Failed to get analytics:', error);
+  } catch {
     return [];
   }
 };
@@ -146,64 +134,50 @@ export const generatePDFContent = (data: EmailData): string => {
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${calculatorType} Results</title></head><body><h1>${calculatorType} Results for ${name}</h1><div>${Object.entries(safeResults).map(([key, value]) => `<p><strong>${formatKey(key)}:</strong> ${formatValue(key, value)}</p>`).join('')}</div><p>Generated on ${new Date(timestamp).toLocaleString()}</p></body></html>`;
 };
 
-const showNotification = (title: string, message: string) => {
-  try {
-    if (typeof window !== 'undefined' && window.alert) {
-      window.alert(`${title}\n\n${message}`);
-    } else {
-      console.log(`${title}: ${message}`);
-    }
-  } catch (error) {
-    console.log(`${title}: ${message}`);
-  }
-};
-
+/**
+ * Web: downloads the results as an HTML file. iOS/Android: opens the share sheet with a text summary.
+ * Does not re-send the lead (that already happened when the user entered their details).
+ */
 export const downloadPDF = async (data: EmailData): Promise<void> => {
-  try {
-    await storeUserAnalytics(data);
-    const pdfContent = generatePDFContent(data);
-    
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-      try {
-        const blob = new Blob([pdfContent], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `${data.calculatorType}_Results.html`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        
-        showNotification('Success', 'Results downloaded successfully');
-      } catch (error) {
-        console.error('Download failed:', error);
-        showNotification('Info', 'Results saved to analytics');
-      }
-    } else {
-      showNotification('Info', 'Results saved successfully');
+  await storeAnalytics({
+    calculatorType: data.calculatorType,
+    userInfo: { name: data.name, email: data.email },
+    results: data.results || {},
+    timestamp: data.timestamp,
+    sessionId: generateSessionId(),
+  });
+
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    try {
+      const blob = new Blob([generatePDFContent(data)], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${data.calculatorType.replace(/\s+/g, '_')}_Results.html`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch {
+      window.alert('Your browser blocked the download. Please try again.');
     }
-  } catch (error) {
-    console.error('PDF generation error:', error);
-    showNotification('Error', 'Failed to save results');
+    return;
+  }
+
+  const summary = summarizeResults(data.results);
+  try {
+    await Share.share({
+      title: `${data.calculatorType} Results`,
+      message: `${data.calculatorType} results for ${data.name}\n\n${summary}\n\nMcLaughlin Financial`,
+    });
+  } catch {
+    // User dismissed the share sheet.
   }
 };
 
 export const getAnalyticsSummary = async () => {
   try {
-    const clientData = await getStoredAnalytics();
-    let serverData: AnalyticsData[] = [];
-    try {
-      const res = await fetch('/api/analytics/list');
-      if (res.ok) {
-        const json = await res.json();
-        serverData = (json?.data as AnalyticsData[]) || [];
-      }
-    } catch (e) {
-      console.warn('Server analytics fetch failed, using client-only data');
-    }
-
-    const combined = [...serverData, ...clientData];
+    const combined = await getStoredAnalytics();
 
     const calculatorUsage = combined.reduce<Record<string, number>>((acc, cur) => {
       acc[cur.calculatorType] = (acc[cur.calculatorType] || 0) + 1;
@@ -223,8 +197,7 @@ export const getAnalyticsSummary = async () => {
       recentActivity,
       topCalculators,
     };
-  } catch (error) {
-    console.error('Failed to get analytics summary:', error);
+  } catch {
     return {
       totalUsers: 0,
       calculatorUsage: {},

@@ -245,7 +245,7 @@ export default function AssetMapFinances() {
         step={1}
         title="Finances"
         subtitle="Step 1 of 4"
-        onBack={() => router.back()}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))}
         right={
           <TouchableOpacity
             onPress={handleResetData}

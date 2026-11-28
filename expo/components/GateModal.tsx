@@ -10,12 +10,14 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { X, Check, Mail, User, Phone, MessageSquare } from 'lucide-react-native';
 import Colors from '@/constants/colors';
 import { setGateStatus } from '@/utils/gateStorage';
 import { trackEvent, AnalyticsEvents } from '@/utils/analytics';
+import { submitContact } from '@/lib/backend';
 
 interface GateModalProps {
   visible: boolean;
@@ -82,26 +84,6 @@ export default function GateModal({
     return Object.keys(newErrors).length === 0;
   };
 
-  const postWithRetry = async (url: string, payload: Record<string, any>, attempts = 3): Promise<Response | null> => {
-    let delay = 400;
-    for (let i = 0; i < attempts; i++) {
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (res.ok) return res;
-        console.warn('Contact POST non-200 status:', res.status);
-      } catch (e) {
-        console.warn('Contact POST error:', e);
-      }
-      await new Promise((r) => setTimeout(r, delay));
-      delay *= 2;
-    }
-    return null;
-  };
-
   const handleSubmit = async () => {
     if (!validateForm()) return;
 
@@ -114,49 +96,16 @@ export default function GateModal({
     });
 
     try {
-      console.log('Submitting contact form with data:', {
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone || undefined,
+      await submitContact({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim() || undefined,
         interest: formData.interest,
-        notes: formData.notes || undefined,
+        notes: formData.notes.trim() || undefined,
         pageSource,
         honeypot: formData.honeypot,
       });
-      
-      const payload = {
-        name: formData.name,
-        email: formData.email,
-        phone: formData.phone || undefined,
-        interest: formData.interest,
-        notes: formData.notes || undefined,
-        pageSource,
-        honeypot: formData.honeypot,
-      };
 
-      const response = await postWithRetry('/api/contact', payload, 3);
-
-      if (response) {
-        try {
-          const result = await response.json().catch(() => ({} as any));
-          console.log('Contact API result:', result);
-          Alert.alert('Success', 'Thanks! We\'ve received your details.');
-        } catch {
-          Alert.alert('Success', 'Thanks! We\'ve received your details.');
-        }
-      } else {
-        console.warn('API submission failed after retries. Logging for follow-up.');
-        console.log('MANUAL FOLLOW-UP NEEDED - Contact form submission:');
-        console.log('Name:', formData.name);
-        console.log('Email:', formData.email);
-        console.log('Phone:', formData.phone || 'Not provided');
-        console.log('Interest:', formData.interest);
-        console.log('Page Source:', pageSource);
-        console.log('Notes:', formData.notes || 'None');
-        console.log('Submitted at:', new Date().toISOString());
-        Alert.alert('Notice', 'Network issue detected. We saved your info locally and will retry later.');
-      }
-      
       await setGateStatus({
         passed: true,
         name: formData.name,
@@ -167,12 +116,12 @@ export default function GateModal({
 
       onSuccess();
     } catch (error) {
-      console.error('Gate submission error:', error);
-      Alert.alert(
-        'Submission Error',
-        'There was an issue submitting your information. Please try again.',
-        [{ text: 'OK' }]
-      );
+      const message = error instanceof Error ? error.message : 'Please try again.';
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.alert(`We couldn't send your details\n\n${message}`);
+      } else {
+        Alert.alert("We couldn't send your details", message, [{ text: 'OK' }]);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -214,10 +163,12 @@ export default function GateModal({
           <View style={styles.placeholder} />
         </View>
 
+        <KeyboardAvoidingView style={styles.scrollView} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           <View style={styles.titleContainer}>
             <Text style={styles.title}>{title}</Text>
@@ -362,6 +313,7 @@ export default function GateModal({
             )}
           </TouchableOpacity>
         </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

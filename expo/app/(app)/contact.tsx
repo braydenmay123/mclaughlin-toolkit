@@ -11,6 +11,15 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Phone, Mail, MapPin, Clock, User, MessageCircle } from "lucide-react-native";
 import Colors from "@/constants/colors";
+import ToolkitHeader from "@/components/ToolkitHeader";
+
+const openLink = async (url: string, failMessage: string) => {
+  try {
+    await Linking.openURL(url);
+  } catch {
+    Alert.alert("Not available", failMessage);
+  }
+};
 
 interface ContactMethod {
   id: string;
@@ -28,15 +37,7 @@ export default function AdvisorScreen() {
   const handlePhoneCall = async () => {
     setIsLoading("phone");
     try {
-      const phoneNumber = "tel:+15195100411";
-      const canOpen = await Linking.canOpenURL(phoneNumber);
-      if (canOpen) {
-        await Linking.openURL(phoneNumber);
-      } else {
-        Alert.alert("Error", "Unable to make phone call");
-      }
-    } catch (error) {
-      Alert.alert("Error", "Unable to make phone call");
+      await openLink("tel:+15195100411", "Calls aren't available on this device. Please dial 519-510-0411.");
     } finally {
       setIsLoading(null);
     }
@@ -45,15 +46,10 @@ export default function AdvisorScreen() {
   const handleEmail = async () => {
     setIsLoading("email");
     try {
-      const emailUrl = "mailto:info@mclaughlinfinancial.ca?subject=Financial Planning Inquiry";
-      const canOpen = await Linking.canOpenURL(emailUrl);
-      if (canOpen) {
-        await Linking.openURL(emailUrl);
-      } else {
-        Alert.alert("Error", "Unable to open email client");
-      }
-    } catch (error) {
-      Alert.alert("Error", "Unable to open email client");
+      await openLink(
+        `mailto:info@mclaughlinfinancial.ca?subject=${encodeURIComponent("Financial Planning Inquiry")}`,
+        "No email app is set up. Please write to info@mclaughlinfinancial.ca."
+      );
     } finally {
       setIsLoading(null);
     }
@@ -63,15 +59,7 @@ export default function AdvisorScreen() {
     setIsLoading("directions");
     try {
       const address = "1 Elora Street North, Unit 1, Harriston, Ontario";
-      const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(address)}`;
-      const canOpen = await Linking.canOpenURL(mapsUrl);
-      if (canOpen) {
-        await Linking.openURL(mapsUrl);
-      } else {
-        Alert.alert("Error", "Unable to open maps");
-      }
-    } catch (error) {
-      Alert.alert("Error", "Unable to open maps");
+      await openLink(`https://maps.google.com/?q=${encodeURIComponent(address)}`, "Unable to open maps.");
     } finally {
       setIsLoading(null);
     }
@@ -108,7 +96,8 @@ export default function AdvisorScreen() {
   ];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+      <ToolkitHeader />
       <ScrollView 
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}

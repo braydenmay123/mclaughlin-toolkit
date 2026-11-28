@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { useInvestmentStore } from "@/store/investmentStore";
+import { useInvestmentStore, projectInvestment, getReturnRate } from "@/store/investmentStore";
 import Colors from "@/constants/colors";
 import { 
   DollarSign, 
@@ -33,13 +33,18 @@ export default function InvestmentCalculatorScreen() {
     monthlyContribution,
     yearsToInvest,
     riskProfile,
-    projectedValue,
     setInitialInvestment,
     setMonthlyContribution,
     setYearsToInvest,
     setRiskProfile,
     calculateResults,
   } = useInvestmentStore();
+
+  // Live preview so the tip always matches the current inputs
+  const previewProjection = projectInvestment(initialInvestment, monthlyContribution, yearsToInvest, getReturnRate(riskProfile));
+  const previewValue = previewProjection.length
+    ? previewProjection[previewProjection.length - 1].investmentValue
+    : initialInvestment;
   
   // UI state
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -216,7 +221,7 @@ export default function InvestmentCalculatorScreen() {
             <View style={styles.tipContainer}>
               <Info size={18} color={Colors.navy} style={styles.tipIcon} />
               <Text style={styles.tipText}>
-                A {riskProfile} investment strategy with a {getReturnRateText()} expected annual return could grow your initial investment of {formatCurrency(initialInvestment)} to approximately {formatCurrency(projectedValue)} over {yearsToInvest} years with monthly contributions of {formatCurrency(monthlyContribution)}.
+                A {riskProfile} investment strategy with a {getReturnRateText()} expected annual return could grow your initial investment of {formatCurrency(initialInvestment)} to approximately {formatCurrency(previewValue)} over {yearsToInvest} years with monthly contributions of {formatCurrency(monthlyContribution)}.
               </Text>
             </View>
             
@@ -246,9 +251,9 @@ export default function InvestmentCalculatorScreen() {
           monthlyContribution,
           yearsToInvest,
           riskProfile,
-          projectedValue,
+          projectedValue: previewValue,
           totalContributions: initialInvestment + (monthlyContribution * 12 * yearsToInvest),
-          totalGrowth: projectedValue - (initialInvestment + (monthlyContribution * 12 * yearsToInvest)),
+          totalGrowth: previewValue - (initialInvestment + (monthlyContribution * 12 * yearsToInvest)),
           annualReturnRate: getReturnRateText()
         }}
       />

@@ -94,7 +94,7 @@ export default function AssetMapPersonal() {
     };
     
     await saveAssetMapDataAsync(updatedData);
-    router.back();
+    (router.canGoBack() ? router.back() : router.replace("/"));
   };
 
   if (isLoading) {

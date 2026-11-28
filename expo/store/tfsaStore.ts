@@ -29,17 +29,19 @@ export const TFSA_LIMITS: Readonly<Record<number, number>> = CONTRIBUTION_LIMITS
 export const TFSA_CURRENT_YEAR = 2027;
 export const TFSA_CURRENT_LIMIT = 7500;
 
-// Maximum cumulative TFSA room for someone eligible since 2009.
-// $116,500 as of 2027 (2009–2027: $5,000×4 + $5,500×2 + $10,000 + $5,500×4 + $6,000×4 + $6,500 + $7,000×3 + $7,500).
+// Maximum cumulative TFSA room for someone eligible since 2009:
+// $109,000 by 2026 and $116,500 by 2027 (2027 limit $7,500).
 export const MAX_CUMULATIVE_TFSA_ROOM_2026 = 109000;
 export const MAX_CUMULATIVE_TFSA_ROOM_2027 = 116500;
 
-// Calculate cumulative contribution room based on birth year
-export const calculateCumulativeRoom = (birthYear: number, currentYear = new Date().getFullYear()): number => {
-  let eligibilityYear = birthYear + 18;
-  
-  // If they weren't 18 by 2009 (when TFSA started), use their eligibility year
-  eligibilityYear = Math.max(eligibilityYear, 2009);
+// Cumulative contribution room: room accrues each year from the year you turn 18
+// AND are a Canadian resident (TFSA started in 2009).
+export const calculateCumulativeRoom = (
+  birthYear: number,
+  currentYear = TFSA_CURRENT_YEAR,
+  residentSince = 2009
+): number => {
+  const eligibilityYear = Math.max(birthYear + 18, residentSince, 2009);
   
   // Calculate total contribution room
   let totalRoom = 0;
@@ -153,27 +155,24 @@ export const useTFSAStore = create<TFSAState>()(
       
       calculateContributionRoom: () => {
         const { birthYear, canadianResidentSince, pastContributions, pastWithdrawals, currentTFSARoom } = get();
-        const currentYear = new Date().getFullYear();
-        
-        // Calculate base contribution room based on eligibility
-        const eligibilityYear = Math.max(birthYear + 18, canadianResidentSince, 2009);
-        let totalRoom = calculateCumulativeRoom(birthYear, currentYear);
-        
-        // If user has entered their current room, use that as the base
+        const currentYear = TFSA_CURRENT_YEAR;
+        const sum = (records: { amount: number }[]) =>
+          records.reduce((total, record) => total + (Number.isFinite(record.amount) ? record.amount : 0), 0);
+
+        let remainingRoom: number;
         if (currentTFSARoom > 0) {
-          totalRoom = currentTFSARoom;
+          // The CRA figure (My Account, as of Jan 1) already includes every contribution and
+          // withdrawal made before this year, so only this year's activity changes it.
+          // Withdrawals made this year come back on January 1 of next year, not now.
+          const thisYearContributions = sum(pastContributions.filter((r) => r.year >= currentYear));
+          remainingRoom = currentTFSARoom - thisYearContributions;
+        } else {
+          // Estimate from eligibility: every annual limit since 18 / residency,
+          // minus all contributions, plus withdrawals from previous years.
+          const totalRoom = calculateCumulativeRoom(birthYear, currentYear, canadianResidentSince);
+          const withdrawalsRestored = sum(pastWithdrawals.filter((r) => r.year < currentYear));
+          remainingRoom = totalRoom - sum(pastContributions) + withdrawalsRestored;
         }
-        
-        // Subtract all contributions made
-        const totalContributions = pastContributions.reduce((sum, record) => sum + record.amount, 0);
-        
-        // Add back withdrawals from previous years (they restore room in following year)
-        const withdrawalsToAdd = pastWithdrawals
-          .filter(record => record.year < currentYear) // Only withdrawals from previous years
-          .reduce((sum, record) => sum + record.amount, 0);
-        
-        // Calculate remaining room
-        const remainingRoom = totalRoom - totalContributions + withdrawalsToAdd;
         const hasOvercontributed = remainingRoom < 0;
         
         set({ 

@@ -20,7 +20,7 @@ export default function PrivacyPolicyScreen() {
         <View style={styles.headerContainer}>
           <TouchableOpacity 
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
             activeOpacity={0.7}
           >
             <ArrowLeft size={20} color={Colors.primary} />

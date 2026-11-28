@@ -103,7 +103,7 @@ export default function AdvisorToolsScreen() {
         <View style={styles.toolsContainer}>
           <TouchableOpacity 
             style={styles.toolCard} 
-            onPress={() => navigateToTool("/(app)/advisor/investment-vs-insurance")}
+            onPress={() => navigateToTool("/advisor/investment-vs-insurance")}
             activeOpacity={0.7}
           >
             <View style={styles.toolIconContainer}>
@@ -133,7 +133,7 @@ export default function AdvisorToolsScreen() {
 
           <TouchableOpacity 
             style={styles.toolCard} 
-            onPress={() => navigateToTool("/(app)/advisor/segregated-funds")}
+            onPress={() => navigateToTool("/advisor/segregated-funds")}
             activeOpacity={0.7}
           >
             <View style={styles.toolIconContainer}>
@@ -163,7 +163,7 @@ export default function AdvisorToolsScreen() {
 
           <TouchableOpacity 
             style={styles.toolCard} 
-            onPress={() => navigateToTool("/(app)/advisor/analytics")}
+            onPress={() => navigateToTool("/advisor/analytics")}
             activeOpacity={0.7}
           >
             <View style={styles.toolIconContainer}>

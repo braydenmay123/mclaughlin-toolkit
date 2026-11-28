@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { useTFSAStore, calculateCumulativeRoom } from "@/store/tfsaStore";
+import { useTFSAStore, calculateCumulativeRoom, TFSA_CURRENT_YEAR } from "@/store/tfsaStore";
 import Colors from "@/constants/colors";
 import { 
   DollarSign, 
@@ -51,13 +51,13 @@ export default function TFSACalculatorScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [userInfoModalVisible, setUserInfoModalVisible] = useState(false);
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
-  const [newContribution, setNewContribution] = useState({ year: new Date().getFullYear(), amount: 0 });
-  const [newWithdrawal, setNewWithdrawal] = useState({ year: new Date().getFullYear(), amount: 0 });
+  const [newContribution, setNewContribution] = useState({ year: TFSA_CURRENT_YEAR, amount: 0 });
+  const [newWithdrawal, setNewWithdrawal] = useState({ year: TFSA_CURRENT_YEAR, amount: 0 });
   const [maxTFSARoom, setMaxTFSARoom] = useState(0);
 
   // Calculate maximum TFSA room based on birth year
   useEffect(() => {
-    const maxRoom = calculateCumulativeRoom(birthYear);
+    const maxRoom = calculateCumulativeRoom(birthYear, TFSA_CURRENT_YEAR, canadianResidentSince);
     setMaxTFSARoom(maxRoom);
     calculateContributionRoom();
   }, [birthYear, canadianResidentSince]);
@@ -67,7 +67,7 @@ export default function TFSACalculatorScreen() {
     // Validate form
     const newErrors: Record<string, string> = {};
     
-    if (!birthYear || birthYear < 1900 || birthYear > new Date().getFullYear() - 18) {
+    if (!birthYear || birthYear < 1900 || birthYear > TFSA_CURRENT_YEAR - 18) {
       newErrors.birthYear = "Please enter a valid birth year";
     }
     
@@ -89,7 +89,7 @@ export default function TFSACalculatorScreen() {
   const handleAddContribution = () => {
     if (newContribution.year && newContribution.amount > 0) {
       addContribution(newContribution.year, newContribution.amount);
-      setNewContribution({ year: new Date().getFullYear(), amount: 0 });
+      setNewContribution({ year: TFSA_CURRENT_YEAR, amount: 0 });
     } else {
       Alert.alert("Invalid Input", "Please enter a valid year and amount");
     }
@@ -98,7 +98,7 @@ export default function TFSACalculatorScreen() {
   const handleAddWithdrawal = () => {
     if (newWithdrawal.year && newWithdrawal.amount > 0) {
       addWithdrawal(newWithdrawal.year, newWithdrawal.amount);
-      setNewWithdrawal({ year: new Date().getFullYear(), amount: 0 });
+      setNewWithdrawal({ year: TFSA_CURRENT_YEAR, amount: 0 });
     } else {
       Alert.alert("Invalid Input", "Please enter a valid year and amount");
     }
@@ -169,7 +169,7 @@ export default function TFSACalculatorScreen() {
             </View>
             
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Current TFSA Contribution Room</Text>
+              <Text style={styles.label}>{`TFSA Room on January 1, ${TFSA_CURRENT_YEAR} (optional)`}</Text>
               <View style={styles.inputContainer}>
                 <DollarSign size={20} color={Colors.navy} style={styles.inputIcon} />
                 <TextInput
@@ -181,7 +181,7 @@ export default function TFSACalculatorScreen() {
                 />
               </View>
               <Text style={styles.helperText}>
-                Enter your current TFSA contribution room (check your CRA account or T4A slip)
+                From CRA My Account. If entered, only contributions made this year are subtracted. Leave blank to estimate from your birth year and residency.
               </Text>
             </View>
             
@@ -230,7 +230,7 @@ export default function TFSACalculatorScreen() {
                           year: Number(text.replace(/[^0-9]/g, ""))
                         })}
                         keyboardType="numeric"
-                        placeholder="2023"
+                        placeholder={String(TFSA_CURRENT_YEAR)}
                       />
                     </View>
                     
@@ -288,7 +288,7 @@ export default function TFSACalculatorScreen() {
                           year: Number(text.replace(/[^0-9]/g, ""))
                         })}
                         keyboardType="numeric"
-                        placeholder="2023"
+                        placeholder={String(TFSA_CURRENT_YEAR)}
                       />
                     </View>
                     

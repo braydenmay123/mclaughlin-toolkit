@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView, Text, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { useTFSAStore } from "@/store/tfsaStore";
+import { useTFSAStore, TFSA_CURRENT_YEAR, TFSA_LIMITS, TFSA_CURRENT_LIMIT } from "@/store/tfsaStore";
 import Colors from "@/constants/colors";
 import { formatCurrency } from "@/utils/calculations";
 import { AlertTriangle, Calendar, Info, DollarSign, Download } from "lucide-react-native";
@@ -84,14 +84,16 @@ export default function TFSAResultsScreen() {
   const totalWithdrawals = pastWithdrawals.reduce((sum, record) => sum + record.amount, 0);
 
   // Get current year
-  const currentYear = new Date().getFullYear();
+  const currentYear = TFSA_CURRENT_YEAR;
 
   // Calculate next year's contribution room
   const nextYearWithdrawals = pastWithdrawals
     .filter(record => record.year === currentYear)
     .reduce((sum, record) => sum + record.amount, 0);
   
-  const nextYearRoom = contributionRoom + 7000 + nextYearWithdrawals; // Assuming $7,000 for next year
+  // Next year's limit isn't announced until late in the year: assume it stays at the current limit
+  const nextYearLimit = TFSA_LIMITS[currentYear + 1] ?? TFSA_CURRENT_LIMIT;
+  const nextYearRoom = contributionRoom + nextYearLimit + nextYearWithdrawals;
 
   return (
     <SafeAreaView style={styles.container} edges={["right", "left"]}>
