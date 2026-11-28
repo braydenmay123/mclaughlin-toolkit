@@ -66,6 +66,7 @@ import {
 } from '@/utils/mappingStorage';
 import { getGateStatus } from '@/utils/gateStorage';
 import { downloadPDF, storeUserAnalytics, EmailData } from '@/utils/emailService';
+import ResultsGate, { ResultsGateHandle } from '@/components/ResultsGate';
 import AssetMapHeader from '@/components/mapping/AssetMapHeader';
 
 const formatCurrency = (amount: number): string =>
@@ -117,6 +118,7 @@ export default function AssetMapReview() {
   const [expandedSection, setExpandedSection] = useState<string | null>(null);
   const [simReturnRate, setSimReturnRate] = useState<string>('6');
   const [simMonthlySavings, setSimMonthlySavings] = useState<string>('');
+  const resultsGateRef = useRef<ResultsGateHandle>(null);
   const scoreAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -281,18 +283,7 @@ export default function AssetMapReview() {
     };
   }, [assetMapData, derived]);
 
-  const handleSendToAdvisor = async () => {
-    if (!gateData?.passed) {
-      Alert.alert(
-        'Contact Information Required',
-        'Please provide your contact information first to send this report to your advisor.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Provide Info', onPress: () => router.push('/go/calculators' as any) },
-        ]
-      );
-      return;
-    }
+  const sendReport = async () => {
     if (!prepareAdvisorPayload) return;
     try {
       setIsSending(true);
@@ -313,6 +304,23 @@ export default function AssetMapReview() {
     } finally {
       setIsSending(false);
     }
+  };
+
+  // After the visitor fills in the results form, refresh the stored status
+  // and send the report they asked for.
+  const handleGateSubmitted = async () => {
+    try {
+      setGateData(await getGateStatus());
+    } catch {}
+    sendReport();
+  };
+
+  const handleSendToAdvisor = () => {
+    if (!gateData?.passed) {
+      resultsGateRef.current?.open();
+      return;
+    }
+    sendReport();
   };
 
   const handleDownloadPDF = async () => {
@@ -1314,6 +1322,12 @@ export default function AssetMapReview() {
           </Text>
         </TouchableOpacity>
       </View>
+      <ResultsGate
+        ref={resultsGateRef}
+        pageSource="asset-map-results"
+        toolName="Asset Map"
+        onSubmitted={handleGateSubmitted}
+      />
     </SafeAreaView>
   );
 }
