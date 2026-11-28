@@ -8,6 +8,7 @@ import { formatCurrency } from "@/utils/calculations";
 import { AlertTriangle, Calendar, Info, DollarSign, Download } from "lucide-react-native";
 import ToolkitHeader from "@/components/ToolkitHeader";
 import { downloadPDF, EmailData, getStoredAnalytics } from "@/utils/emailService";
+import ResultsGate from "@/components/ResultsGate";
 
 export default function TFSAResultsScreen() {
   const router = useRouter();
@@ -277,6 +278,7 @@ export default function TFSAResultsScreen() {
           </View>
         </View>
       </ScrollView>
+      <ResultsGate pageSource="tfsa-results" toolName="TFSA" />
     </SafeAreaView>
   );
 }

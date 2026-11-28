@@ -12,6 +12,7 @@ import { router } from 'expo-router';
 import { useLargePurchaseStore } from '@/store/largePurchaseStore';
 import { ShoppingCart, ArrowLeft, Download, Share2, Trophy, TrendingUp, Clock, DollarSign, Info, CheckCircle, XCircle, AlertTriangle } from 'lucide-react-native';
 import { downloadPDF, EmailData, getStoredAnalytics } from '@/utils/emailService';
+import ResultsGate from '@/components/ResultsGate';
 
 export default function LargePurchaseResultsScreen() {
   const { calculation, resetCalculation, purchaseAmount, downPayment, loanRate, loanTerm, expectedReturn, monthlySavings, inflationRate } = useLargePurchaseStore();
@@ -183,7 +184,8 @@ export default function LargePurchaseResultsScreen() {
   ];
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+    <>
+      <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <View style={styles.header}>
         <Text style={styles.title}>Purchase Scenario Comparison</Text>
         <Text style={styles.subtitle}>
@@ -424,7 +426,9 @@ export default function LargePurchaseResultsScreen() {
         <ShoppingCart size={20} color="#fff" />
         <Text style={styles.newCalculationButtonText}>New Calculation</Text>
       </TouchableOpacity>
-    </ScrollView>
+      </ScrollView>
+      <ResultsGate pageSource="large-purchase-results" toolName="Large Purchase Plan" />
+    </>
   );
 }
 

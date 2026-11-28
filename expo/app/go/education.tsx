@@ -1,73 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import { getGateStatus } from '@/utils/gateStorage';
-import GateModal from '@/components/GateModal';
 import Colors from '@/constants/colors';
 
-export default function EducationGate() {
+// The Education Centre is open now; the lead form appears on each tool's
+// results screen instead of blocking entry here.
+export default function EducationRedirect() {
   const router = useRouter();
-  const [showGate, setShowGate] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    checkGateStatus();
-  }, []);
-
-  const checkGateStatus = async () => {
-    try {
-      const gateData = await getGateStatus();
-      if (gateData?.passed) {
-        // Gate already passed, redirect to education
-        router.replace('/education');
-      } else {
-        // Show gate modal
-        setShowGate(true);
-      }
-    } catch (error) {
-      console.error('Error checking gate status:', error);
-      setShowGate(true);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleGateSuccess = () => {
-    setShowGate(false);
     router.replace('/education');
-  };
-
-  const handleGateClose = () => {
-    (router.canGoBack() ? router.back() : router.replace("/"));
-  };
-
-  if (isLoading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-      </View>
-    );
-  }
+  }, [router]);
 
   return (
-    <View style={styles.container}>
-      <GateModal
-        visible={showGate}
-        onSuccess={handleGateSuccess}
-        onClose={handleGateClose}
-        pageSource="education"
-        title="Access Education Centre"
-        subtitle="Please provide your contact information to access our comprehensive financial education resources."
-      />
+    <View style={styles.loadingContainer}>
+      <ActivityIndicator size="large" color={Colors.primary} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',

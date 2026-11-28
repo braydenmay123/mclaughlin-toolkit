@@ -8,6 +8,7 @@ import { formatCurrency } from "@/utils/calculations";
 import { TrendingUp, DollarSign, Calendar, Download } from "lucide-react-native";
 import ToolkitHeader from "@/components/ToolkitHeader";
 import { downloadPDF, EmailData, getStoredAnalytics } from "@/utils/emailService";
+import ResultsGate from "@/components/ResultsGate";
 
 export default function InvestmentResultsScreen() {
   const router = useRouter();
@@ -248,8 +249,7 @@ export default function InvestmentResultsScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
-      
-
+      <ResultsGate pageSource="investment-results" toolName="Investment Growth" />
     </SafeAreaView>
   );
 }

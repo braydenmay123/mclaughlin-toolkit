@@ -9,6 +9,7 @@ import { formatCurrency } from "@/utils/calculations";
 import AdvisorCTA from "@/components/AdvisorCTA";
 import PracticeBeforeBuySection from "@/components/PracticeBeforeBuySection";
 import DetailModal from "@/components/DetailModal";
+import ResultsGate from "@/components/ResultsGate";
 import FinancialBenefitsDetail from "@/components/FinancialBenefitsDetail";
 import LongTermImpactDetail from "@/components/LongTermImpactDetail";
 import ToolkitHeader from "@/components/ToolkitHeader";
@@ -401,6 +402,7 @@ export default function ResultsScreen() {
           downPaymentAmount={downPaymentAmount}
         />
       </DetailModal>
+      <ResultsGate pageSource="mortgage-results" toolName="Home Buying Plan" />
     </SafeAreaView>
   );
 }

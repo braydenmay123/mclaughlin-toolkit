@@ -11,6 +11,7 @@ import { router } from 'expo-router';
 import { useTaxStore, PROVINCIAL_TAX_DATA, TAX_YEAR } from '@/store/taxStore';
 import { Calculator, ArrowLeft, Download } from 'lucide-react-native';
 import { downloadPDF, EmailData, getStoredAnalytics } from '@/utils/emailService';
+import ResultsGate from '@/components/ResultsGate';
 
 export default function TaxResultsScreen() {
   const { calculation, taxableIncome, selectedProvince, otherDeductions, resetCalculation } = useTaxStore();
@@ -95,7 +96,8 @@ export default function TaxResultsScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
+    <>
+      <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <View style={styles.header}>
         <Text style={styles.title}>Tax Calculation Results</Text>
         <Text style={styles.subtitle}>
@@ -191,7 +193,9 @@ export default function TaxResultsScreen() {
         <Calculator size={20} color="#fff" />
         <Text style={styles.newCalculationButtonText}>New Calculation</Text>
       </TouchableOpacity>
-    </ScrollView>
+      </ScrollView>
+      <ResultsGate pageSource="tax-results" toolName="Tax Estimate" />
+    </>
   );
 }
 
