@@ -93,7 +93,7 @@ export default function AdvisorScreen() {
                   placeholder="John Smith"
                 />
               </View>
-              {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+              {!!errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
             </View>
             
             <View style={styles.inputGroup}>
@@ -109,7 +109,7 @@ export default function AdvisorScreen() {
                   autoCapitalize="none"
                 />
               </View>
-              {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+              {!!errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
             </View>
             
             <View style={styles.inputGroup}>
@@ -124,7 +124,7 @@ export default function AdvisorScreen() {
                   keyboardType="phone-pad"
                 />
               </View>
-              {errors.phone && <Text style={styles.errorText}>{errors.phone}</Text>}
+              {!!errors.phone && <Text style={styles.errorText}>{errors.phone}</Text>}
             </View>
             
             <View style={styles.inputGroup}>

@@ -134,7 +134,7 @@ export default function CalculatorForm() {
                   returnKeyType="next"
                 />
               </View>
-              {errors.homePrice && <Text style={styles.errorText}>{errors.homePrice}</Text>}
+              {!!errors.homePrice && <Text style={styles.errorText}>{errors.homePrice}</Text>}
             </View>
             
             <View style={styles.inputGroup}>
@@ -159,7 +159,7 @@ export default function CalculatorForm() {
                   returnKeyType="next"
                 />
               </View>
-              {errors.interestRate && <Text style={styles.errorText}>{errors.interestRate}</Text>}
+              {!!errors.interestRate && <Text style={styles.errorText}>{errors.interestRate}</Text>}
             </View>
             
             <View style={styles.inputGroup}>
@@ -184,7 +184,7 @@ export default function CalculatorForm() {
                   returnKeyType="next"
                 />
               </View>
-              {errors.downPaymentPercent && <Text style={styles.errorText}>{errors.downPaymentPercent}</Text>}
+              {!!errors.downPaymentPercent && <Text style={styles.errorText}>{errors.downPaymentPercent}</Text>}
             </View>
             
             <View style={styles.inputGroup}>
@@ -206,7 +206,7 @@ export default function CalculatorForm() {
                   returnKeyType="next"
                 />
               </View>
-              {errors.mortgageTermYears && <Text style={styles.errorText}>{errors.mortgageTermYears}</Text>}
+              {!!errors.mortgageTermYears && <Text style={styles.errorText}>{errors.mortgageTermYears}</Text>}
             </View>
             
             <Text style={styles.sectionTitle}>Current Financial Situation</Text>
@@ -256,7 +256,7 @@ export default function CalculatorForm() {
                   returnKeyType="next"
                 />
               </View>
-              {errors.currentBiWeeklyRent && <Text style={styles.errorText}>{errors.currentBiWeeklyRent}</Text>}
+              {!!errors.currentBiWeeklyRent && <Text style={styles.errorText}>{errors.currentBiWeeklyRent}</Text>}
             </View>
             
             <View style={styles.inputGroup}>
@@ -352,7 +352,7 @@ export default function CalculatorForm() {
                   returnKeyType="next"
                 />
               </View>
-              {errors.biWeeklyUtilitiesAndTaxes && <Text style={styles.errorText}>{errors.biWeeklyUtilitiesAndTaxes}</Text>}
+              {!!errors.biWeeklyUtilitiesAndTaxes && <Text style={styles.errorText}>{errors.biWeeklyUtilitiesAndTaxes}</Text>}
             </View>
             
             <View style={styles.inputGroup}>

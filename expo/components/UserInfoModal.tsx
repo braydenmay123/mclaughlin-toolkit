@@ -261,7 +261,7 @@ export default function UserInfoModal({
                       maxLength={50}
                     />
                   </View>
-                  {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+                  {!!errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
                 </View>
 
                 <View style={styles.inputGroup}>
@@ -295,7 +295,7 @@ export default function UserInfoModal({
                       maxLength={100}
                     />
                   </View>
-                  {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+                  {!!errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
                 </View>
 
                 <View style={styles.termsContainer}>
@@ -341,7 +341,7 @@ export default function UserInfoModal({
                     </Text>
                   </View>
                   
-                  {errors.terms && <Text style={styles.errorText}>{errors.terms}</Text>}
+                  {!!errors.terms && <Text style={styles.errorText}>{errors.terms}</Text>}
                 </View>
                 
 

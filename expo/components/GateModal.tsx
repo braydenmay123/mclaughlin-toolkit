@@ -247,7 +247,7 @@ export default function GateModal({
                   autoComplete="name"
                 />
               </View>
-              {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+              {!!errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
             </View>
 
             <View style={styles.inputGroup}>
@@ -265,7 +265,7 @@ export default function GateModal({
                   autoComplete="email"
                 />
               </View>
-              {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+              {!!errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
             </View>
 
             <View style={styles.inputGroup}>
@@ -307,7 +307,7 @@ export default function GateModal({
                   </TouchableOpacity>
                 ))}
               </View>
-              {errors.interest && <Text style={styles.errorText}>{errors.interest}</Text>}
+              {!!errors.interest && <Text style={styles.errorText}>{errors.interest}</Text>}
             </View>
 
             <View style={styles.inputGroup}>
@@ -344,7 +344,7 @@ export default function GateModal({
                   I accept the <Text style={styles.termsLink}>Terms of Service</Text> and <Text style={styles.termsLink}>Privacy Policy</Text>
                 </Text>
               </TouchableOpacity>
-              {errors.acceptedTerms && <Text style={styles.errorText}>{errors.acceptedTerms}</Text>}
+              {!!errors.acceptedTerms && <Text style={styles.errorText}>{errors.acceptedTerms}</Text>}
             </View>
           </View>
         </ScrollView>

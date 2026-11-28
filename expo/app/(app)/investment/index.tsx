@@ -120,7 +120,7 @@ export default function InvestmentCalculatorScreen() {
                   placeholder="5,000"
                 />
               </View>
-              {errors.initialInvestment && <Text style={styles.errorText}>{errors.initialInvestment}</Text>}
+              {!!errors.initialInvestment && <Text style={styles.errorText}>{errors.initialInvestment}</Text>}
             </View>
             
             <View style={styles.inputGroup}>
@@ -135,7 +135,7 @@ export default function InvestmentCalculatorScreen() {
                   placeholder="500"
                 />
               </View>
-              {errors.monthlyContribution && <Text style={styles.errorText}>{errors.monthlyContribution}</Text>}
+              {!!errors.monthlyContribution && <Text style={styles.errorText}>{errors.monthlyContribution}</Text>}
             </View>
             
             <View style={styles.inputGroup}>
@@ -150,7 +150,7 @@ export default function InvestmentCalculatorScreen() {
                   placeholder="20"
                 />
               </View>
-              {errors.yearsToInvest && <Text style={styles.errorText}>{errors.yearsToInvest}</Text>}
+              {!!errors.yearsToInvest && <Text style={styles.errorText}>{errors.yearsToInvest}</Text>}
             </View>
             
 

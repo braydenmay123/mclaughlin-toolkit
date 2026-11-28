@@ -145,7 +145,7 @@ export default function TFSACalculatorScreen() {
                   placeholder="1990"
                 />
               </View>
-              {errors.birthYear && <Text style={styles.errorText}>{errors.birthYear}</Text>}
+              {!!errors.birthYear && <Text style={styles.errorText}>{errors.birthYear}</Text>}
               <Text style={styles.helperText}>
                 Your maximum lifetime TFSA contribution room: {formatCurrency(maxTFSARoom)}
               </Text>
