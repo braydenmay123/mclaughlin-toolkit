@@ -264,21 +264,37 @@ export default function CalculatorsScreen() {
             </View>
           </TouchableOpacity>
 
-          <View style={styles.comingSoonContainer}>
-            <Text style={styles.comingSoonTitle}>Coming Soon</Text>
-
-            <View style={[styles.calculatorCard, styles.comingSoonCard]}>
-              <View style={[styles.calculatorIconContainer, styles.comingSoonIcon]}>
-                <BarChart4 size={28} color={Colors.textMuted} />
+          <TouchableOpacity
+            style={styles.calculatorCard}
+            onPress={() => navigateToCalculator("/fhsa-calculator")}
+            activeOpacity={0.7}
+          >
+            <View style={styles.calculatorIconContainer}>
+              <BarChart4 size={28} color={Colors.primary} />
+            </View>
+            <View style={styles.calculatorContent}>
+              <View style={styles.calculatorHeaderRow}>
+                <Text style={styles.calculatorTitle}>FHSA Calculator</Text>
+                <View style={styles.chevronContainer}>
+                  <ChevronRight size={20} color={Colors.primary} />
+                </View>
               </View>
-              <View style={styles.calculatorContent}>
-                <Text style={styles.comingSoonItemTitle}>Tax-Free First Home Savings Account (FHSA) Calculator</Text>
-                <Text style={styles.comingSoonDescription}>
-                  Maximize your FHSA benefits and see how this tax-advantaged account can accelerate your home buying journey.
-                </Text>
+              <Text style={styles.calculatorDescription}>
+                Project your down payment with the First Home Savings Account: contributions, tax savings and tax-free growth, year by year.
+              </Text>
+              <View style={styles.calculatorFeatures}>
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>2027 Limits</Text>
+                </View>
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>Tax Savings</Text>
+                </View>
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>Growth Plan</Text>
+                </View>
               </View>
             </View>
-          </View>
+          </TouchableOpacity>
           
           <TouchableOpacity 
             style={styles.advisorToolsButton} 

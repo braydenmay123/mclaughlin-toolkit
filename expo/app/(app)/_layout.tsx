@@ -35,6 +35,7 @@ function SSRAppGroup() {
         <Stack.Screen name="withdrawal-strategy" options={{ headerShown: false }} />
         <Stack.Screen name="large-purchase" options={{ headerShown: false }} />
         <Stack.Screen name="tax-calculator" options={{ headerShown: false }} />
+        <Stack.Screen name="fhsa-calculator" options={{ headerShown: false }} />
         <Stack.Screen name="asset-mapping" options={{ headerShown: false }} />
         <Stack.Screen name="asset-map" options={{ headerShown: false }} />
         <Stack.Screen name="mapping" options={{ headerShown: false }} />
@@ -117,6 +118,7 @@ function RootLayoutNav() {
         <Stack.Screen name="withdrawal-strategy" options={{ headerShown: false }} />
         <Stack.Screen name="large-purchase" options={{ headerShown: false }} />
         <Stack.Screen name="tax-calculator" options={{ headerShown: false }} />
+        <Stack.Screen name="fhsa-calculator" options={{ headerShown: false }} />
         <Stack.Screen name="asset-mapping" options={{ headerShown: false }} />
         <Stack.Screen name="asset-map" options={{ headerShown: false }} />
         <Stack.Screen name="mapping" options={{ headerShown: false }} />
