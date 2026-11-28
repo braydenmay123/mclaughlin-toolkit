@@ -6,6 +6,7 @@ import Colors from "@/constants/colors";
 import { DollarSign, Percent, Calculator, Info } from "lucide-react-native";
 import ToolkitHeader from "@/components/ToolkitHeader";
 import { formatCurrency } from "@/utils/calculations";
+import { computeIncomeTax, FEDERAL_BRACKETS, PROVINCIAL_TAX_DATA, RRSP_DOLLAR_LIMIT_2027, getProvinceOptions } from "@/store/taxStore";
 
 export default function RRSPTaxSavingsScreen() {
   const router = useRouter();
@@ -14,7 +15,7 @@ export default function RRSPTaxSavingsScreen() {
   const [annualIncome, setAnnualIncome] = useState(100000);
   const [rrspContribution, setRrspContribution] = useState(10000);
   const [otherDeductions, setOtherDeductions] = useState(0);
-  const [province, setProvince] = useState("Ontario");
+  const [province, setProvince] = useState<string>("ON");
   
   // Calculated results
   const [hasCalculated, setHasCalculated] = useState(false);
@@ -30,110 +31,35 @@ export default function RRSPTaxSavingsScreen() {
   const [effectiveTaxRate, setEffectiveTaxRate] = useState(0);
   const [marginalTaxRate, setMarginalTaxRate] = useState(0);
   
-  // 2026 Federal Tax Brackets
-  const federalBrackets = [
-    { min: 0, max: 58523, rate: 0.14 },
-    { min: 58523, max: 117045, rate: 0.205 },
-    { min: 117045, max: 181440, rate: 0.26 },
-    { min: 181440, max: 258482, rate: 0.29 },
-    { min: 258482, max: Infinity, rate: 0.33 }
-  ];
-  
-  // 2026 Ontario Provincial Tax Brackets
-  const ontarioBrackets = [
-    { min: 0, max: 53891, rate: 0.0505 },
-    { min: 53891, max: 107785, rate: 0.0915 },
-    { min: 107785, max: 150000, rate: 0.1116 },
-    { min: 150000, max: 220000, rate: 0.1216 },
-    { min: 220000, max: Infinity, rate: 0.1316 }
-  ];
-  
-  // 2026 Ontario surtax tiers (applied on top of provincial tax)
-  const ontarioSurtaxTiers = [
-    { threshold: 5818, rate: 0.20 },
-    { threshold: 7446, rate: 0.36 }
-  ];
-  
-  // Calculate tax for a given income and tax brackets
-  const calculateTax = (income: number, brackets: any[]) => {
-    let tax = 0;
-    let remainingIncome = income;
-    
-    for (const bracket of brackets) {
-      if (remainingIncome <= 0) break;
-      
-      const taxableInBracket = Math.min(remainingIncome, bracket.max - bracket.min);
-      tax += taxableInBracket * bracket.rate;
-      remainingIncome -= taxableInBracket;
-    }
-    
-    return tax;
-  };
-  
-  // Calculate marginal tax rate for a given income
-  const calculateMarginalRate = (income: number) => {
-    // Find federal bracket
-    const federalBracket = federalBrackets.find(bracket => income >= bracket.min && income < bracket.max);
-    
-    // Find provincial bracket
-    const provincialBracket = ontarioBrackets.find(bracket => income >= bracket.min && income < bracket.max);
-    
-    // Combined marginal rate
-    return (federalBracket?.rate || 0) + (provincialBracket?.rate || 0);
-  };
-  
-  // Calculate tax savings
+  const federalBrackets = FEDERAL_BRACKETS;
+  const provinceBrackets = (PROVINCIAL_TAX_DATA[province] ?? PROVINCIAL_TAX_DATA.ON).brackets;
+  const provinceName = (PROVINCIAL_TAX_DATA[province] ?? PROVINCIAL_TAX_DATA.ON).name;
+  const inBracket = (income: number, b: { min: number; max: number | null }) =>
+    income >= b.min && (b.max === null || income < b.max);
+
   const calculateTaxSavings = () => {
-    // Calculate taxable income
     const taxableBeforeRRSP = Math.max(0, annualIncome - otherDeductions);
     const taxableAfterRRSP = Math.max(0, taxableBeforeRRSP - rrspContribution);
-    
-    // Calculate federal tax
-    const fedTaxBefore = calculateTax(taxableBeforeRRSP, federalBrackets);
-    const fedTaxAfter = calculateTax(taxableAfterRRSP, federalBrackets);
-    
-    // Calculate provincial tax (Ontario) including surtax
-    const provTaxBeforeBase = calculateTax(taxableBeforeRRSP, ontarioBrackets);
-    const provTaxAfterBase = calculateTax(taxableAfterRRSP, ontarioBrackets);
-    
-    let provTaxBefore = provTaxBeforeBase;
-    let provTaxAfter = provTaxAfterBase;
-    for (const tier of ontarioSurtaxTiers) {
-      if (provTaxBeforeBase > tier.threshold) {
-        provTaxBefore += (provTaxBeforeBase - tier.threshold) * tier.rate;
-      }
-      if (provTaxAfterBase > tier.threshold) {
-        provTaxAfter += (provTaxAfterBase - tier.threshold) * tier.rate;
-      }
-    }
-    
-    // Calculate total tax
-    const totalTaxBefore = fedTaxBefore + provTaxBefore;
-    const totalTaxAfter = fedTaxAfter + provTaxAfter;
-    
-    // Calculate tax savings
-    const savings = totalTaxBefore - totalTaxAfter;
-    
-    // Calculate effective tax rate on RRSP contribution
-    const effectiveRate = (savings / rrspContribution) * 100;
-    
-    // Calculate marginal tax rate
-    const marginalRate = calculateMarginalRate(taxableBeforeRRSP) * 100;
-    
-    // Update state with calculated values
+    const before = computeIncomeTax(taxableBeforeRRSP, province);
+    const after = computeIncomeTax(taxableAfterRRSP, province);
+    const savings = before.total - after.total;
+
     setTaxableIncomeBeforeRRSP(taxableBeforeRRSP);
     setTaxableIncomeAfterRRSP(taxableAfterRRSP);
-    setFederalTaxBeforeRRSP(fedTaxBefore);
-    setFederalTaxAfterRRSP(fedTaxAfter);
-    setProvincialTaxBeforeRRSP(provTaxBefore);
-    setProvincialTaxAfterRRSP(provTaxAfter);
-    setTotalTaxBeforeRRSP(totalTaxBefore);
-    setTotalTaxAfterRRSP(totalTaxAfter);
+    setFederalTaxBeforeRRSP(before.federal);
+    setFederalTaxAfterRRSP(after.federal);
+    setProvincialTaxBeforeRRSP(before.provincial);
+    setProvincialTaxAfterRRSP(after.provincial);
+    setTotalTaxBeforeRRSP(before.total);
+    setTotalTaxAfterRRSP(after.total);
     setTotalTaxSavings(savings);
-    setEffectiveTaxRate(effectiveRate);
-    setMarginalTaxRate(marginalRate);
+    setEffectiveTaxRate(rrspContribution > 0 ? (savings / rrspContribution) * 100 : 0);
+    setMarginalTaxRate(before.marginalRate * 100);
     setHasCalculated(true);
   };
+
+  const rrspRoom = Math.min(RRSP_DOLLAR_LIMIT_2027, Math.round(annualIncome * 0.18));
+  const overLimit = rrspContribution > rrspRoom;
 
   return (
     <SafeAreaView style={styles.container} edges={["right", "left"]}>
@@ -143,7 +69,7 @@ export default function RRSPTaxSavingsScreen() {
         <View style={styles.headerContainer}>
           <Text style={styles.title}>RRSP Tax Savings Calculator</Text>
           <Text style={styles.subtitle}>
-            Calculate the tax savings from RRSP contributions based on 2026 tax brackets
+            Calculate the tax savings from RRSP contributions based on official 2027 federal and provincial tax brackets
           </Text>
         </View>
         
@@ -180,8 +106,13 @@ export default function RRSPTaxSavingsScreen() {
                 />
               </View>
               <Text style={styles.helperText}>
-                Maximum contribution limit for 2026: $33,810 or 18% of previous year's earned income
+                2027 limit: $35,390 or 18% of last year's earned income, whichever is less (plus any unused room on your Notice of Assessment)
               </Text>
+              {overLimit ? (
+                <Text style={styles.warningText}>
+                  Heads up: based on this income, new 2027 room is about {formatCurrency(rrspRoom)}. Contribute more only if you have carry-forward room — over-contributions above the $2,000 buffer are taxed 1% per month.
+                </Text>
+              ) : null}
             </View>
             
             <View style={styles.inputGroup}>
@@ -202,17 +133,20 @@ export default function RRSPTaxSavingsScreen() {
             </View>
             
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>Province</Text>
-              <View style={styles.inputContainer}>
-                <TextInput
-                  style={styles.input}
-                  value={province}
-                  editable={false}
-                  placeholder="Ontario"
-                />
+              <Text style={styles.label}>Province / Territory</Text>
+              <View style={styles.provinceRow}>
+                {getProvinceOptions().map((opt) => (
+                  <TouchableOpacity
+                    key={opt.value}
+                    onPress={() => setProvince(opt.value)}
+                    style={[styles.provinceChip, province === opt.value && styles.provinceChipActive]}
+                  >
+                    <Text style={[styles.provinceChipText, province === opt.value && styles.provinceChipTextActive]}>{opt.value}</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
               <Text style={styles.helperText}>
-                Currently only Ontario tax rates are supported
+                {provinceName}{province === "QC" ? " — Quebec figures use 2026 rates until Revenu Québec publishes 2027 indexation" : ""}
               </Text>
             </View>
             
@@ -302,7 +236,7 @@ export default function RRSPTaxSavingsScreen() {
                 </View>
                 
                 <View style={styles.taxBracketsContainer}>
-                  <Text style={styles.taxBracketsTitle}>2026 Tax Brackets (Ontario)</Text>
+                  <Text style={styles.taxBracketsTitle}>2027 Tax Brackets ({provinceName})</Text>
                   
                   <View style={styles.bracketSection}>
                     <Text style={styles.bracketSectionTitle}>Federal Tax Brackets</Text>
@@ -317,10 +251,10 @@ export default function RRSPTaxSavingsScreen() {
                         <View key={`fed-bracket-${index}`} style={[
                           styles.bracketRow,
                           index % 2 === 0 ? styles.tableRowEven : styles.tableRowOdd,
-                          taxableIncomeBeforeRRSP >= bracket.min && taxableIncomeBeforeRRSP < bracket.max && styles.currentBracketRow
+                          inBracket(taxableIncomeBeforeRRSP, bracket) && styles.currentBracketRow
                         ]}>
                           <Text style={[styles.bracketCell, { flex: 2 }]}>
-                            {bracket.min.toLocaleString()} - {bracket.max === Infinity ? "and up" : bracket.max.toLocaleString()}
+                            {bracket.min.toLocaleString()} - {bracket.max === null ? "and up" : bracket.max.toLocaleString()}
                           </Text>
                           <Text style={[styles.bracketCell, { flex: 1 }]}>{(bracket.rate * 100).toFixed(2)}%</Text>
                         </View>
@@ -329,7 +263,7 @@ export default function RRSPTaxSavingsScreen() {
                   </View>
                   
                   <View style={styles.bracketSection}>
-                    <Text style={styles.bracketSectionTitle}>Ontario Provincial Tax Brackets</Text>
+                    <Text style={styles.bracketSectionTitle}>{provinceName} Tax Brackets</Text>
                     
                     <View style={styles.bracketTable}>
                       <View style={styles.bracketTableHeader}>
@@ -337,14 +271,14 @@ export default function RRSPTaxSavingsScreen() {
                         <Text style={[styles.bracketHeaderCell, { flex: 1 }]}>Rate</Text>
                       </View>
                       
-                      {ontarioBrackets.map((bracket, index) => (
+                      {provinceBrackets.map((bracket, index) => (
                         <View key={`prov-bracket-${index}`} style={[
                           styles.bracketRow,
                           index % 2 === 0 ? styles.tableRowEven : styles.tableRowOdd,
-                          taxableIncomeBeforeRRSP >= bracket.min && taxableIncomeBeforeRRSP < bracket.max && styles.currentBracketRow
+                          inBracket(taxableIncomeBeforeRRSP, bracket) && styles.currentBracketRow
                         ]}>
                           <Text style={[styles.bracketCell, { flex: 2 }]}>
-                            {bracket.min.toLocaleString()} - {bracket.max === Infinity ? "and up" : bracket.max.toLocaleString()}
+                            {bracket.min.toLocaleString()} - {bracket.max === null ? "and up" : bracket.max.toLocaleString()}
                           </Text>
                           <Text style={[styles.bracketCell, { flex: 1 }]}>{(bracket.rate * 100).toFixed(2)}%</Text>
                         </View>
@@ -373,7 +307,7 @@ export default function RRSPTaxSavingsScreen() {
                   <View style={styles.tipItem}>
                     <Info size={20} color={Colors.navy} style={styles.tipIcon} />
                     <Text style={styles.tipText}>
-                      You can contribute to your RRSP until March 1, 2027 to claim a deduction for the 2026 tax year.
+                      Contributions made by March 1, 2027 can be deducted on your 2026 return; for the 2027 tax year the deadline is March 1, 2028.
                     </Text>
                   </View>
                   
@@ -478,6 +412,40 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 10,
     fontSize: 16,
+  },
+  warningText: {
+    fontSize: 13,
+    color: Colors.warning,
+    backgroundColor: Colors.warningLight,
+    padding: 10,
+    borderRadius: 8,
+    marginTop: 8,
+    lineHeight: 18,
+  },
+  provinceRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  provinceChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.background,
+  },
+  provinceChipActive: {
+    backgroundColor: Colors.navy,
+    borderColor: Colors.navy,
+  },
+  provinceChipText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colors.text,
+  },
+  provinceChipTextActive: {
+    color: "#fff",
   },
   helperText: {
     fontSize: 12,

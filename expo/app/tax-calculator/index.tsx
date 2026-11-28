@@ -66,9 +66,9 @@ export default function TaxCalculatorScreen() {
       
       <View style={styles.header}>
         <Calculator size={48} color="#04233a" />
-        <Text style={styles.title}>Federal Income Tax Calculator</Text>
+        <Text style={styles.title}>2027 Income Tax Calculator</Text>
         <Text style={styles.subtitle}>
-          Calculate your federal income tax for 2026
+          Estimate your combined federal and provincial income tax for 2027
         </Text>
       </View>
 
@@ -91,7 +91,7 @@ export default function TaxCalculatorScreen() {
         <View style={styles.inputGroup}>
           <Text style={styles.label}>
             <MapPin size={16} color="#04233a" />
-            {' '}Province/Territory (for reference only)
+            {' '}Province/Territory
           </Text>
           <TouchableOpacity
             style={styles.provinceSelector}
@@ -104,7 +104,7 @@ export default function TaxCalculatorScreen() {
             <ChevronDown size={20} color="#04233a" />
           </TouchableOpacity>
           <Text style={styles.helperText}>
-            Note: This calculator only shows federal tax rates
+            {selectedProvince === 'QC' ? 'Quebec uses 2026 rates until Revenu Québec publishes 2027 indexation' : 'Includes federal and provincial tax, basic personal amounts and surtaxes'}
           </Text>
         </View>
 
@@ -139,10 +139,11 @@ export default function TaxCalculatorScreen() {
       <View style={styles.infoSection}>
         <Text style={styles.infoTitle}>Tax Calculation Information</Text>
         <Text style={styles.infoText}>
-          • Uses 2026 federal tax brackets only{'\n'}
-          • Provides marginal and average federal tax rates{'\n'}
-          • Shows detailed breakdown by federal tax bracket{'\n'}
-          • Provincial taxes are not included in calculations
+          • Uses official 2027 federal and provincial tax brackets (CRA T4127){'\n'}
+          • Applies the 2027 basic personal amounts ($16,879 federal){'\n'}
+          • Includes Ontario surtax and health premium where applicable{'\n'}
+          • Shows marginal and average rates with a bracket-by-bracket breakdown{'\n'}
+          • CPP/EI contributions and other credits are not included
         </Text>
       </View>
       

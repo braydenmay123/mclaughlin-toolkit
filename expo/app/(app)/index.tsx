@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, Href } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { Calculator, BookOpen, Map, ChevronRight } from "lucide-react-native";
+import { Calculator, BookOpen, Map, ChevronRight, ShieldCheck } from "lucide-react-native";
 import Colors from "@/constants/colors";
 
 type Section = {
@@ -21,6 +21,7 @@ type Section = {
   description: string;
   icon: React.ComponentType<{ size?: number; color?: string }>;
   route: Href;
+  badge?: string;
 };
 
 const SECTIONS: Section[] = [
@@ -44,6 +45,14 @@ const SECTIONS: Section[] = [
       "Visualize and optimize your complete financial portfolio with our interactive asset mapping tool.",
     icon: Map,
     route: "/mapping",
+  },
+  {
+    title: "Insurance Quote Request",
+    description:
+      "Life, mortgage, critical illness, disability and estate coverage. Tell us what you need and get personalized quotes from leading Canadian insurers.",
+    icon: ShieldCheck,
+    route: "/insurance-quote",
+    badge: "New",
   },
 ];
 
@@ -112,7 +121,10 @@ function SectionCard({
         </View>
         <View style={styles.sectionContent}>
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
+            <Text style={styles.sectionTitle}>
+              {section.title}
+              {section.badge ? <Text style={styles.badge}>{`  ${section.badge}`}</Text> : null}
+            </Text>
             <View style={styles.chevronContainer}>
               <ChevronRight size={20} color={Colors.primary} />
             </View>
@@ -205,6 +217,9 @@ export default function HomeScreen() {
             <Text style={styles.subtitle}>
               Your comprehensive financial planning platform
             </Text>
+            <View style={styles.yearPill}>
+              <Text style={styles.yearPillText}>Updated for 2027 tax year</Text>
+            </View>
           </Animated.View>
         </LinearGradient>
 
@@ -339,6 +354,24 @@ const styles = StyleSheet.create({
     paddingRight: 12,
     letterSpacing: -0.3,
     lineHeight: 27,
+  },
+  badge: {
+    fontSize: 13,
+    fontWeight: "800",
+    color: Colors.success,
+  },
+  yearPill: {
+    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: Colors.primary,
+  },
+  yearPillText: {
+    color: "#fff",
+    fontSize: 12.5,
+    fontWeight: "700",
+    letterSpacing: 0.3,
   },
   chevronContainer: {
     width: 32,

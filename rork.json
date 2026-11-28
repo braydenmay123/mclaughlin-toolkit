@@ -4,6 +4,15 @@
       "name": "Expo",
       "path": "expo",
       "framework": "react-native"
+    },
+    {
+      "name": "McLaughlin API",
+      "path": "web-mclaughlin-api",
+      "framework": "web",
+      "settings": {
+        "kind": "server-only"
+      }
     }
-  ]
+  ],
+  "$schema": "https://rork.com/schema/rork.json"
 }

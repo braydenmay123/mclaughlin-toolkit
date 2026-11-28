@@ -89,7 +89,7 @@ export default function FinancialBenefitsDetail({
       <View style={styles.bulletContainer}>
         <Text style={styles.bullet}>•</Text>
         <Text style={styles.bulletText}>
-          <Text style={styles.bold}>Tax-deductible contributions:</Text> Contribute up to $8,000 per year (lifetime limit of $40,000) and deduct this amount from your taxable income.
+          <Text style={styles.bold}>Tax-deductible contributions:</Text> Contribute up to $8,000 per year (lifetime limit of $40,000; unchanged for 2027) and deduct this amount from your taxable income. Up to $8,000 of unused room carries forward, allowing up to $16,000 in one year.
         </Text>
       </View>
       

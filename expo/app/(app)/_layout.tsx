@@ -41,6 +41,7 @@ function SSRAppGroup() {
         <Stack.Screen name="privacy-policy" options={{ headerShown: false }} />
         <Stack.Screen name="terms-of-service" options={{ headerShown: false }} />
         <Stack.Screen name="document-portal" options={{ headerShown: false }} />
+        <Stack.Screen name="insurance-quote" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
     </View>
@@ -122,6 +123,7 @@ function RootLayoutNav() {
         <Stack.Screen name="privacy-policy" options={{ headerShown: false }} />
         <Stack.Screen name="terms-of-service" options={{ headerShown: false }} />
         <Stack.Screen name="document-portal" options={{ headerShown: false }} />
+        <Stack.Screen name="insurance-quote" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
     </>

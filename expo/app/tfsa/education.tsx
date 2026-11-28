@@ -17,11 +17,11 @@ const educationTopics = [
       
       <h2>Key TFSA Features</h2>
       <p><strong>Tax-free growth:</strong> All investment income earned within a TFSA, including interest, dividends, and capital gains, is completely tax-free.</p>
-      <p><strong>Contribution room:</strong> Each year, the government sets a contribution limit. For 2023, the annual contribution limit is $6,500. For 2024-2026, the limit is $7,000.</p>
-      <p><strong>Cumulative room:</strong> Unused contribution room accumulates and carries forward indefinitely. If you've never contributed to a TFSA and were 18 or older in 2009, you would have $109,000 in contribution room as of 2026.</p>
+      <p><strong>Contribution room:</strong> Each year, the government sets a contribution limit. For 2023, the annual contribution limit is $6,500. For 2024-2026, the limit was $7,000, and for 2027 it rises to $7,500.</p>
+      <p><strong>Cumulative room:</strong> Unused contribution room accumulates and carries forward indefinitely. If you've never contributed to a TFSA and were 18 or older in 2009, you would have $116,500 in contribution room as of 2027.</p>
       <p><strong>Flexibility:</strong> You can withdraw funds from your TFSA at any time without tax consequences. The amount withdrawn is added back to your contribution room in the following calendar year.</p>
       
-      <h2>TFSA Contribution Limits (2009-2026)</h2>
+      <h2>TFSA Contribution Limits (2009-2027)</h2>
       <p>• 2009-2012: $5,000 per year</p>
       <p>• 2013-2014: $5,500 per year</p>
       <p>• 2015: $10,000</p>
@@ -29,6 +29,7 @@ const educationTopics = [
       <p>• 2019-2022: $6,000 per year</p>
       <p>• 2023: $6,500</p>
       <p>• 2024-2026: $7,000 per year</p>
+      <p>• 2027: $7,500</p>
       
       <h2>TFSA vs. RRSP</h2>
       <p><strong>TFSA:</strong> Contributions are not tax-deductible, but withdrawals are tax-free.</p>
@@ -102,7 +103,8 @@ const educationTopics = [
       <p>• 2019-2022: $6,000 per year</p>
       <p>• 2023: $6,500</p>
       <p>• 2024-2026: $7,000 per year</p>
-      <p>If you were 18 or older in 2009 and have never contributed, your total contribution room in 2026 would be $109,000.</p>
+      <p>• 2027: $7,500</p>
+      <p>If you were 18 or older in 2009 and have never contributed, your total contribution room in 2027 would be $116,500.</p>
       
       <h2>Lump Sum vs. Regular Contributions</h2>
       <p><strong>Lump sum:</strong> Contributing a large amount at once can maximize time in the market, potentially leading to greater returns.</p>
@@ -234,7 +236,7 @@ const educationTopics = [
       <p>• Contributions are not tax-deductible</p>
       <p>• Withdrawals are always tax-free</p>
       <p>• No restrictions on withdrawal purposes</p>
-      <p>• Annual contribution room of $7,000 (2024-2026)</p>
+      <p>• Annual contribution room of $7,500 (2027)</p>
       <p>• Withdrawn amounts can be recontributed in future years</p>
       
       <p><strong>FHSA:</strong></p>
@@ -242,6 +244,7 @@ const educationTopics = [
       <p>• Withdrawals are tax-free only for qualifying home purchases</p>
       <p>• Annual contribution limit of $8,000</p>
       <p>• Lifetime contribution limit of $40,000</p>
+      <p>• Up to $8,000 of unused room carries forward (max $16,000 in one year)</p>
       <p>• Must be a first-time home buyer</p>
       
       <h2>Strategic Combination for Home Buyers</h2>

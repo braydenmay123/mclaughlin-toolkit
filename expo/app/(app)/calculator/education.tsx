@@ -54,7 +54,8 @@ const educationTopics = [
       
       <h2>Tax-Free First Home Savings Account (FHSA)</h2>
       <p>The FHSA allows Canadians to save up to $40,000 on a tax-free basis toward the purchase of a first home. Key features include:</p>
-      <p><strong>Annual contribution limit:</strong> $8,000 per year</p>
+      <p><strong>Annual contribution limit:</strong> $8,000 per year (unchanged for 2027)</p>
+      <p><strong>Carry-forward:</strong> Up to $8,000 of unused room carries into the next year, so you can contribute as much as $16,000 in a single year. Room only starts building once the account is open.</p>
       <p><strong>Tax benefits:</strong> Contributions are tax-deductible, and withdrawals for a first home purchase are tax-free</p>
       <p><strong>Investment options:</strong> Similar to TFSAs and RRSPs, allowing various investment choices</p>
       <p><strong>Flexibility:</strong> If not used for a home purchase, funds can be transferred to an RRSP without affecting contribution room</p>

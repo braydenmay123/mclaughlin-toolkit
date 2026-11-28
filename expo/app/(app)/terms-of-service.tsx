@@ -32,7 +32,7 @@ export default function TermsOfServiceScreen() {
             <Text style={styles.title}>Terms of Service</Text>
           </View>
           <Text style={styles.subtitle}>
-            Last updated: January 14, 2025
+            Last updated: November 28, 2026
           </Text>
         </View>
 

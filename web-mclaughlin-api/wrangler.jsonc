@@ -1,0 +1,16 @@
+{
+  "name": "web-mclaughlin-api",
+  "main": "index.ts",
+  "compatibility_date": "2026-04-29",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "QUOTE_INBOX", "class_name": "QuoteInbox" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["QuoteInbox"] }
+  ]
+}

@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { Hono } from "hono";
 import { trpcServer } from "@hono/trpc-server";
 import { cors } from "hono/cors";

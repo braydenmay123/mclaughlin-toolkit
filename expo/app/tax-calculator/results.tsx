@@ -8,7 +8,7 @@ import {
   Alert
 } from 'react-native';
 import { router } from 'expo-router';
-import { useTaxStore } from '@/store/taxStore';
+import { useTaxStore, PROVINCIAL_TAX_DATA, TAX_YEAR } from '@/store/taxStore';
 import { Calculator, ArrowLeft, Download } from 'lucide-react-native';
 import { downloadPDF, EmailData, getStoredAnalytics } from '@/utils/emailService';
 
@@ -99,7 +99,7 @@ export default function TaxResultsScreen() {
       <View style={styles.header}>
         <Text style={styles.title}>Tax Calculation Results</Text>
         <Text style={styles.subtitle}>
-          Based on {formatCurrency(taxableIncome)} taxable income
+          Based on {formatCurrency(taxableIncome)} taxable income · {PROVINCIAL_TAX_DATA[selectedProvince]?.name ?? selectedProvince} · {TAX_YEAR} tax year
         </Text>
       </View>
 
@@ -110,12 +110,20 @@ export default function TaxResultsScreen() {
           <Text style={styles.summaryLabel}>Federal Tax:</Text>
           <Text style={styles.summaryValue}>{formatCurrency(calculation.federalTax)}</Text>
         </View>
-        
 
-        
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Provincial Tax:</Text>
+          <Text style={styles.summaryValue}>{formatCurrency(calculation.provincialTax)}</Text>
+        </View>
+
         <View style={[styles.summaryRow, styles.totalRow]}>
-          <Text style={styles.totalLabel}>Total Federal Tax:</Text>
+          <Text style={styles.totalLabel}>Total Income Tax:</Text>
           <Text style={styles.totalValue}>{formatCurrency(calculation.totalTax)}</Text>
+        </View>
+
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>After-Tax Income:</Text>
+          <Text style={styles.summaryValue}>{formatCurrency(Math.max(0, taxableIncome - calculation.totalTax))}</Text>
         </View>
       </View>
 
@@ -149,8 +157,14 @@ export default function TaxResultsScreen() {
             <Text style={styles.bracketValue}>{formatCurrency(item.tax)}</Text>
           </View>
         ))}
-        
 
+        <Text style={styles.breakdownSubtitle}>Provincial Tax Brackets (before credits)</Text>
+        {calculation.breakdown.provincial.map((item, index) => (
+          <View key={`p-${index}`} style={styles.bracketRow}>
+            <Text style={styles.bracketLabel}>Bracket {item.bracket}</Text>
+            <Text style={styles.bracketValue}>{formatCurrency(item.tax)}</Text>
+          </View>
+        ))}
       </View>
 
       {userInfo && calculation && (

@@ -32,7 +32,7 @@ export default function PrivacyPolicyScreen() {
             <Text style={styles.title}>Privacy Policy</Text>
           </View>
           <Text style={styles.subtitle}>
-            Last updated: January 14, 2025
+            Last updated: November 28, 2026
           </Text>
         </View>
 
@@ -45,6 +45,7 @@ export default function PrivacyPolicyScreen() {
             <View style={styles.bulletContainer}>
               <Text style={styles.bulletPoint}>• Personal Information: Name and email address when you choose to save or share calculator results</Text>
               <Text style={styles.bulletPoint}>• Financial Data: Information you input into our calculators (income, expenses, savings goals, etc.)</Text>
+              <Text style={styles.bulletPoint}>• Insurance Quote Requests: When you submit the Insurance Quote Request form, we collect your contact details, coverage needs, and the health and lifestyle information you choose to provide (such as height, weight, smoking status, medications, medical conditions and family history). This is only sent after you give explicit consent on the form.</Text>
               <Text style={styles.bulletPoint}>• Usage Data: Which calculators you use and when you use them</Text>
               <Text style={styles.bulletPoint}>• Device Information: Basic device and browser information for app functionality</Text>
             </View>
@@ -60,6 +61,7 @@ export default function PrivacyPolicyScreen() {
               <Text style={styles.bulletPoint}>• Generate personalized financial reports and recommendations</Text>
               <Text style={styles.bulletPoint}>• Enable you to save and download your calculation results</Text>
               <Text style={styles.bulletPoint}>• Track usage analytics to improve our services</Text>
+              <Text style={styles.bulletPoint}>• Prepare insurance quotes you request; quote information is used only by McLaughlin Financial to assess coverage options and contact you, and may be shared with insurers solely to obtain the quotes you asked for</Text>
               <Text style={styles.bulletPoint}>• Communicate with you about our services (only if you opt-in)</Text>
             </View>
           </View>
@@ -71,7 +73,7 @@ export default function PrivacyPolicyScreen() {
               <Text style={styles.iconText}>Local Storage</Text>
             </View>
             <Text style={styles.sectionText}>
-              Your calculator inputs and results are primarily stored locally on your device using secure storage mechanisms. This means your financial data remains on your device and is not transmitted to external servers unless you explicitly choose to share results.
+              Your calculator inputs and results are primarily stored locally on your device using secure storage mechanisms. This means your financial data remains on your device and is not transmitted to external servers unless you explicitly choose to share results. Insurance quote requests are the exception: when you submit one, it is transmitted securely to our servers and delivered to our advisors by email. You can ask us to delete a quote request at any time.
             </Text>
             
             <View style={styles.iconTextContainer}>
